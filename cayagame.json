@@ -1,0 +1,73 @@
+{
+  "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
+  "format": 1,
+  "id": "bilgi-yarisi",
+  "version": "1.0.0",
+  "name": { "tr": "Bilgi Yarışı", "en": "Quiz Race" },
+  "summary": {
+    "tr": "8 kategoride 200'den fazla soru: kariyer, hayatta kalma, günün sorusu ve arkadaşlarınla aynı anda yarıştığın çok oyunculu odalar.",
+    "en": "Over 200 questions in 8 categories: career, survival, a daily challenge and multiplayer rooms where friends answer at the same time."
+  },
+  "descriptionFiles": { "tr": "README.tr.md", "en": "README.en.md" },
+  "genre": "Bilgi",
+  "tags": ["bilgi", "yarışma", "çok oyunculu", "parti", "eğitici"],
+  "languages": { "default": "tr", "supported": ["tr", "en"], "files": "locales/{lang}.json" },
+  "root": ".",
+  "entry": "index.html",
+  "multiplayer": {
+    "mode": "optional",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "publicRooms": true,
+    "privateRooms": true,
+    "quickJoin": true,
+    "lobby": "hub",
+    "chat": true,
+    "spectators": false,
+    "lateJoin": true
+  },
+  "identity": { "nameField": true, "avatarField": true, "defaultAvatar": "assets/avatar.png" },
+  "leaderboards": [
+    { "id": "correct", "name": { "tr": "Toplam doğru", "en": "Total correct" }, "order": "desc", "format": "integer", "min": 0, "max": 10000000 },
+    { "id": "survival", "name": { "tr": "Hayatta kalma rekoru", "en": "Survival record" }, "order": "desc", "format": "integer", "min": 0, "max": 5000 },
+    { "id": "career-stars", "name": { "tr": "Kariyer yıldızları", "en": "Career stars" }, "order": "desc", "format": "integer", "min": 0, "max": 36 },
+    { "id": "online-wins", "name": { "tr": "Çevrimiçi galibiyet", "en": "Online wins" }, "order": "desc", "format": "integer", "min": 0, "max": 1000000 }
+  ],
+  "achievements": [
+    { "id": "first-game", "name": { "tr": "İlk adım", "en": "First step" }, "description": { "tr": "İlk oyununu bitir.", "en": "Finish your first game." } },
+    { "id": "perfect", "name": { "tr": "Kusursuz", "en": "Flawless" }, "description": { "tr": "En az 10 soruluk bir oyunda hepsini bil.", "en": "Get every question right in a game of at least 10." } },
+    { "id": "combo-5", "name": { "tr": "Ateşlendi", "en": "On fire" }, "description": { "tr": "Art arda 5 doğru cevap ver.", "en": "Answer 5 in a row correctly." } },
+    { "id": "combo-10", "name": { "tr": "Durdurulamaz", "en": "Unstoppable" }, "description": { "tr": "Art arda 10 doğru cevap ver.", "en": "Answer 10 in a row correctly." } },
+    { "id": "lightning", "name": { "tr": "Şimşek", "en": "Lightning" }, "description": { "tr": "Bir soruyu 2 saniyeden kısa sürede doğru bil.", "en": "Answer a question correctly in under 2 seconds." } },
+    { "id": "career-5", "name": { "tr": "Yolun yarısı", "en": "Halfway there" }, "description": { "tr": "Kariyerde 5. durağı geç.", "en": "Clear stage 5 of the career." } },
+    { "id": "career-12", "name": { "tr": "Büyük final", "en": "Grand finale" }, "description": { "tr": "Kariyerin son durağını geç.", "en": "Clear the last stage of the career." } },
+    { "id": "stars-36", "name": { "tr": "Yıldız avcısı", "en": "Star hunter" }, "description": { "tr": "Kariyerde 36 yıldızın hepsini topla.", "en": "Collect all 36 career stars." }, "hidden": true },
+    { "id": "survival-20", "name": { "tr": "Dayanıklı", "en": "Survivor" }, "description": { "tr": "Hayatta kalmada 20 soru bil.", "en": "Answer 20 right in survival." } },
+    { "id": "daily-7", "name": { "tr": "Alışkanlık", "en": "Daily habit" }, "description": { "tr": "Günün sorusunu 7 gün üst üste çöz.", "en": "Play the daily challenge 7 days in a row." } },
+    { "id": "online-win", "name": { "tr": "Odanın yıldızı", "en": "Room champion" }, "description": { "tr": "Çevrimiçi bir maçı birinci bitir.", "en": "Finish first in an online match." } },
+    { "id": "polymath", "name": { "tr": "Çok yönlü", "en": "Polymath" }, "description": { "tr": "8 kategorinin her birinde 10 doğru cevap ver.", "en": "Answer 10 right in each of the 8 categories." } },
+    { "id": "centurion", "name": { "tr": "Yüzler kulübü", "en": "Century club" }, "description": { "tr": "Toplam 100 doğru cevaba ulaş.", "en": "Reach 100 correct answers in total." } },
+    { "id": "no-jokers", "name": { "tr": "Saf bilgi", "en": "Pure knowledge" }, "description": { "tr": "Joker kullanmadan kusursuz bir oyun çıkar.", "en": "Play a flawless game without using a joker." }, "hidden": true }
+  ],
+  "cloudSave": true,
+  "media": {
+    "icon": "assets/icon.png",
+    "cover": "assets/cover.png",
+    "screenshots": [],
+    "accent": "#ea580c"
+  },
+  "display": { "orientation": "any", "background": "#0a0d14" },
+  "input": ["mouse", "touch", "keyboard"],
+  "permissions": ["fullscreen"],
+  "ageRating": "everyone",
+  "credits": [
+    { "name": "Çağan Turgut (CaYaDev)", "role": { "tr": "Yapım", "en": "Made by" } },
+    { "name": "Geist yazı tipi (Vercel, SIL OFL 1.1)", "role": { "tr": "Yazı tipi", "en": "Typeface" } }
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/CaYatur/CaYaGame-BilgiYarisi",
+  "releaseNotes": {
+    "tr": "İlk sürüm: kariyer (12 durak), hızlı oyun, hayatta kalma, günün sorusu, çok oyunculu odalar, jokerler, seri çarpanı, 14 rozet ve 4 skor tablosu.",
+    "en": "First version: career (12 stages), quick play, survival, daily challenge, multiplayer rooms, jokers, streak multiplier, 14 badges and 4 leaderboards."
+  }
+}

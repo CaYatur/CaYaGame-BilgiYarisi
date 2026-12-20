@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "packs": [
+    { "id": "core", "files": { "tr": "data/questions/tr.json", "en": "data/questions/en.json" } }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "cayagame-bilgi-yarisi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bilgi Yarışı / Quiz Race: game.cayadev.com için çok oyunculu bilgi yarışması",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "npx --yes http-server -p 8080 -c-1 ."
+  }
+}
