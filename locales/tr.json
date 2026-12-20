@@ -67,10 +67,10 @@
     "all": "Tüm kategoriler"
   },
   "diff": {
-    "label": "Zorluk",
     "1": "Kolay",
     "2": "Orta",
     "3": "Zor",
+    "label": "Zorluk",
     "mixed": "Karışık",
     "ramp": "Kolaydan zora"
   },
@@ -288,7 +288,12 @@
     "askedBy": "Soran: {name}",
     "author": "soru sahibi",
     "yourTurnWatch": "Bu soru senin. Bu turda diğerlerini izliyorsun.",
-    "yourQuestionResult": "Senin sorun: {total} kişiden {n} kişi bildi"
+    "yourQuestionResult": "Senin sorun: {total} kişiden {n} kişi bildi",
+    "report": "Bildir",
+    "reportPlayer": "{name} oyuncusunu bildir",
+    "reportFailed": "Bildirim gönderilemedi.",
+    "disconnected": "{name} bağlantısı koptu",
+    "reconnected": "{name} yeniden bağlandı"
   },
   "editor": {
     "title": "Soru paketlerim",

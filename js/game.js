@@ -929,7 +929,26 @@
    * Akış: oda -> 'match' durumu (host yazar). Host cevapları toplar, süre dolunca ya da herkes cevaplayınca açar.
    * Her oyuncu soruyu kendi dilinde görür (soru kimlikleri iki dilde aynı); seçenek sırası maç tohumundan gelir.
    */
-  var mp = { m: null, hostTimer: 0, lastKey: '', recordedRound: null, seen: {} };
+  var mp = { m: null, hostTimer: 0, lastKey: '', recordedRound: null, seen: {}, off: {} };
+  function reportPlayer(pid) {
+    if (!pid || pid === G.rooms.me || !G.rooms.report) return;
+    G.rooms.report(pid).catch(function (err) { if (err && err.code !== 'CANCELLED') toast(t('room.reportFailed'), 'bad'); });
+  }
+  function mpResync() {
+    if (!G.rooms.inRoom) return;
+    if (G.rooms.isHost) {
+      var hm = hostCurrent();
+      if (hm) {
+        hostSet(hm.phase === 'final' || hm.phase === 'lobby' ? hm : E.syncSeats(hm, activePlayers()));
+        if (hm.phase === 'question' && E.everyoneAnswered(hm, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 500); }
+        else hostSchedule(hm);
+      }
+    } else {
+      G.rooms.send({ t: 'sync' }, { to: 'host' }).catch(function () {});
+      var cur = mpMatch();
+      if (cur) onMatch(cur);
+    }
+  }
   function mpMatch() { return G.rooms.state.match || null; }
   function mpSeat() { var m = play && play.kind === 'mp' ? play.m : mpMatch(); return m && m.seats ? m.seats[G.rooms.me] : null; }
   function activePlayers() { return G.rooms.players.filter(function (p) { return !p.spectator; }); }
@@ -1027,16 +1046,37 @@
     if (msg.data.t === 'ans') hostHandleAnswer(msg.from, msg.data);
     else if (msg.data.t === 'sync') { var m = hostCurrent(); if (m) hostSet(m.phase === 'final' || m.phase === 'lobby' ? m : E.syncSeats(m, activePlayers())); }
   });
+  function onPlayerConn(p, isOff) {
+    if (!G.rooms.inRoom || !p || !p.id) return;
+    if (isOff) {
+      if (!mp.off[p.id]) { mp.off[p.id] = 1; if (p.id !== G.rooms.me) toast(t('room.disconnected', { name: p.name || '?' })); }
+      var m = hostCurrent();
+      if (G.rooms.isHost && m && m.phase === 'question' && E.everyoneAnswered(m, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 500); }
+    } else if (mp.off[p.id]) {
+      delete mp.off[p.id];
+      if (p.id !== G.rooms.me) toast(t('room.reconnected', { name: p.name || '?' }));
+      if (G.rooms.isHost) { var hm = hostCurrent(); if (hm) hostSet(hm); }
+    }
+    if (screen === 'room') RENDER.room(); else if (play && play.kind === 'mp') renderLive();
+  }
   G.on('player-join', function (p) {
     if (!G.rooms.inRoom) return;
-    if (p && p.id !== G.rooms.me && p.name && !mp.seen[p.id]) { mp.seen[p.id] = 1; toast(t('room.joined', { name: p.name })); A.play('join'); }
+    var wasOff = p && p.id && mp.off[p.id];
+    if (p && p.id) delete mp.off[p.id];
+    if (p && p.id !== G.rooms.me && p.name) {
+      if (wasOff) toast(t('room.reconnected', { name: p.name }));
+      else if (!mp.seen[p.id]) { mp.seen[p.id] = 1; toast(t('room.joined', { name: p.name })); A.play('join'); }
+    }
     if (G.rooms.isHost) { var m = hostCurrent(); if (m && m.phase !== 'final') hostSet(E.syncSeats(m, activePlayers())); }
-    if (screen === 'room') RENDER.room();
+    if (screen === 'room') RENDER.room(); else if (play && play.kind === 'mp') renderLive();
   });
+  G.on('player-update', function (p) { onPlayerConn(p, p && p.connected === false); });
+  G.on('player-disconnect', function (p) { onPlayerConn(p, true); });
+  G.on('player-reconnect', function (p) { onPlayerConn(p, false); });
   G.on('player-leave', function (p) {
     if (!G.rooms.inRoom) return;
     toast(t('room.left', { name: (p && p.name) || '?' }));
-    if (p) delete mp.seen[p.id];
+    if (p) { delete mp.seen[p.id]; delete mp.off[p.id]; }
     var m = hostCurrent();
     if (G.rooms.isHost && m && m.phase === 'question' && E.everyoneAnswered(m, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 500); }
     if (screen === 'room') RENDER.room(); else if (play && play.kind === 'mp') renderLive();
@@ -1045,13 +1085,33 @@
     if (!G.rooms.inRoom) return;
     if (hostId === G.rooms.me) {
       toast(t('room.youHost'));
-      mp.m = mpMatch(); hostEnsureMatch(); hostSchedule(mp.m);
+      mp.m = mpMatch(); hostEnsureMatch();
+      if (mp.m) {
+        hostSet(mp.m);
+        if (mp.m.phase === 'question' && E.everyoneAnswered(mp.m, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 500); }
+        else hostSchedule(mp.m);
+      }
     } else { var hp = playerById(hostId); if (hp) toast(t('room.newHost', { name: hp.name })); clearTimeout(mp.hostTimer); mp.m = null; }
     if (screen === 'room') RENDER.room();
   });
+  G.on('start', function () {
+    if (G.rooms.isHost && screen === 'room' && activePlayers().length >= 2) {
+      var m = hostCurrent();
+      if (m && m.phase === 'lobby') hostStart();
+    }
+  });
   G.on('room-closed', function () { if (inMp()) { leaveLocal(); toast(t('room.closed')); } });
   G.on('kicked', function () { if (inMp()) { leaveLocal(); toast(t('room.kicked'), 'bad'); } });
-  G.on('net', function (e) { if (!inMp()) return; var up = e && (e.online || e.connected || e.state === 'online'); toast(t(up ? 'room.online' : 'room.offline'), up ? '' : 'bad'); });
+  G.on('net', function (e) {
+    if (!inMp()) return;
+    var up = e && (e.online || e.connected || e.rejoined || e.state === 'online');
+    toast(t(up ? 'room.online' : 'room.offline'), up ? '' : 'bad');
+    if (up) mpResync();
+  });
+  G.on('room-sync', mpResync);
+  G.on('resume', mpResync);
+  G.on('visibility', function (d) { if (d && !d.hidden) mpResync(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && inMp()) mpResync(); });
   function inMp() { return screen === 'room' || screen === 'podium' || (play && play.kind === 'mp'); }
   function leaveLocal() { clearTimeout(mp.hostTimer); endPlay(); mp.m = null; mp.lastKey = ''; show('home'); }
   function leaveRoom() { G.rooms.leave().catch(function () {}); leaveLocal(); }
@@ -1099,7 +1159,8 @@
           var c = st['players.' + p.id + '.qs'];
           return '<li class="' + (p.connected === false ? 'off' : '') + '"><img src="' + esc(avatarOf(p)) + '" alt="" width="40" height="40"><span class="nm">' + esc(p.name || '?') + (p.id === G.rooms.me ? ' <em>(' + esc(t('board.you')) + ')</em>' : '') + '</span>' +
             (playersMode ? '<span class="tag' + (Array.isArray(c) && c.length ? ' accent' : '') + '">' + ART.icon('pen', 13) + ' ' + (Array.isArray(c) ? Math.min(c.length, E.ROOM_LIMITS.perPlayer) : 0) + '</span>' : '') +
-            (p.id === G.rooms.hostId ? '<span class="host-tag" title="' + esc(t('room.host')) + '">' + ART.icon('crown', 18) + '</span>' : '') + '</li>';
+            (p.id === G.rooms.hostId ? '<span class="host-tag" title="' + esc(t('room.host')) + '">' + ART.icon('crown', 18) + '</span>' : '') +
+            (p.id !== G.rooms.me && G.rooms.report ? '<button type="button" class="btn-report" data-report="' + esc(p.id) + '" aria-label="' + esc(t('room.reportPlayer', { name: p.name || '?' })) + '">' + esc(t('room.report')) + '</button>' : '') + '</li>';
         }).join('') + '</ul></div>' +
         '<div class="card form"><h3>' + esc(t('room.settings')) + '</h3>' + (host ? '' : '<p class="muted small">' + esc(t('room.hostOnly')) + '</p>') +
           (host ? selectField('m-src', t('room.source'), srcOptions, s.pack) : '<p class="summary">' + esc(srcLabel(s)) + '</p>') +
@@ -1141,6 +1202,7 @@
     var undo = $('c-undo'); if (undo) undo.addEventListener('click', function () { A.play('tap'); G.rooms.setMyState('qs', null).catch(function () {}); });
     var ce = $('c-editor'); if (ce) ce.addEventListener('click', function () { A.play('tap'); ed.view = 'list'; show('editor'); });
     $('room-leave').addEventListener('click', function () { A.play('tap'); leaveRoom(); });
+    el.querySelectorAll('[data-report]').forEach(function (b) { b.addEventListener('click', function () { reportPlayer(b.dataset.report); }); });
   };
 
   function mpQuestion(m, silent) {
@@ -1220,8 +1282,9 @@
         (isAuthor ? '<span class="ok-dot" title="' + esc(t('room.author')) + '">' + ART.icon('pen', 14) + '</span>' : '') +
         (r && !r.author ? '<span class="delta ' + (r.correct ? 'up' : 'zero') + '">' + (r.correct ? '+' + num(r.points) : '0') + '</span>' : '') +
         (s.streak >= 2 ? '<span class="streak">' + ART.icon('flame', 12) + s.streak + '</span>' : '') +
-        '<b>' + esc(num(s.score)) + '</b></li>';
+        '<b>' + esc(num(s.score)) + '</b>' + (s.id !== G.rooms.me && G.rooms.report ? '<button type="button" class="btn-report" data-report="' + esc(s.id) + '" aria-label="' + esc(t('room.reportPlayer', { name: p.name || s.name || '?' })) + '">' + esc(t('room.report')) + '</button>' : '') + '</li>';
     }).join('');
+    $('live-list').querySelectorAll('[data-report]').forEach(function (b) { b.addEventListener('click', function () { reportPlayer(b.dataset.report); }); });
     if (m.phase === 'question' && play.answered) {
       var au = E.authorOf(m); var ids = connectedIds().filter(function (id) { return id !== au; }); var n = ids.filter(function (id) { return m.answers && m.answers[id]; }).length;
       var lp = $('reveal').querySelector('.locked-line'); if (lp) lp.innerHTML = ART.icon('lock', 18) + esc(t('play.waiting', { n: n, total: ids.length }));

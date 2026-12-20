@@ -67,10 +67,10 @@
     "all": "All categories"
   },
   "diff": {
-    "label": "Difficulty",
     "1": "Easy",
     "2": "Medium",
     "3": "Hard",
+    "label": "Difficulty",
     "mixed": "Mixed",
     "ramp": "Easy to hard"
   },
@@ -288,7 +288,12 @@
     "askedBy": "Asked by {name}",
     "author": "question author",
     "yourTurnWatch": "This one's your question. You're watching this round.",
-    "yourQuestionResult": "Your question: {n} of {total} got it right"
+    "yourQuestionResult": "Your question: {n} of {total} got it right",
+    "report": "Report",
+    "reportPlayer": "Report {name}",
+    "reportFailed": "Couldn't send report.",
+    "disconnected": "{name} disconnected",
+    "reconnected": "{name} reconnected"
   },
   "editor": {
     "title": "My question packs",

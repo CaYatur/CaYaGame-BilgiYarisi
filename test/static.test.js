@@ -118,3 +118,20 @@ test('çeviri metinleri SDK biçimleyicisiyle hatasız biçimlenir', { skip: !SY
     assert.ok(!/\{[a-z]+[,}]/i.test(out), `${lang}:${k} -> ${out}`);
   }
 });
+
+test('SDK 1.0.3 kopyası güncel ve rooms.report ile yeni olayları destekliyor', async () => {
+  const vm = require('node:vm');
+  const code = read('vendor/cayagame.js');
+  const sandbox = {
+    module: { exports: {} }, console, setTimeout, clearTimeout, setInterval, clearInterval, Promise, Intl, URLSearchParams,
+    BroadcastChannel, fetch: async () => ({ ok: false }), navigator: { languages: ['tr'], language: 'tr' }, Date, Math, JSON, Object, Array, String, Number, Error,
+  };
+  vm.runInNewContext(code, sandbox, { filename: 'cayagame.js' });
+  const sdk = sandbox.module.exports;
+  assert.equal(sdk.version, '1.0.3');
+  await sdk.init({ languages: { default: 'tr', supported: ['tr'] }, manifest: false });
+  const res = await sdk.rooms.report('p2');
+  assert.equal(res.ok, true);
+  assert.ok(game.includes('G.rooms.report('), 'Bildir düğmesi G.rooms.report çağırıyor');
+  assert.ok(game.includes('player-disconnect') && game.includes('room-sync'), 'kopma ve senkron olayları dinleniyor');
+});

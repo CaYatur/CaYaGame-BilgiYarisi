@@ -453,3 +453,6 @@ textarea { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12p
 .plist .tag { margin-left: auto; }
 .plist .tag + .host-tag { margin-left: 4px; }
 .qmeta { flex-wrap: wrap; }
+
+.btn-report { border: 0; padding: 3px 8px; border-radius: 999px; background: rgba(248, 113, 113, .16); color: #fca5a5; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; flex: none; }
+.btn-report:hover { background: rgba(248, 113, 113, .28); }
