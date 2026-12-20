@@ -1,3 +1,5 @@
+Player guide: [ABOUT.en.md](ABOUT.en.md) · [ABOUT.tr.md](ABOUT.tr.md)
+
 In Quiz Race the questions come fast: answer right, answer quickly, and keep your streak alive. There are over 200 questions in 8 categories, and you can play in English or Turkish.
 
 ## Game modes

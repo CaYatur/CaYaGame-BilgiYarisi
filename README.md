@@ -6,4 +6,7 @@
 
 **English:** a multiplayer quiz game for [game.cayadev.com](https://game.cayadev.com). 209 questions in 8 categories, career, quick play, survival, a daily challenge, your own question packs and live rooms for up to 8 players. Details: [README.en.md](README.en.md)
 
+Oyuncu tanıtımı: [ABOUT.tr.md](ABOUT.tr.md) · [ABOUT.en.md](ABOUT.en.md)  
+Player guide: [ABOUT.en.md](ABOUT.en.md) · [ABOUT.tr.md](ABOUT.tr.md)
+
 MIT · Çağan Turgut (CaYaDev)
