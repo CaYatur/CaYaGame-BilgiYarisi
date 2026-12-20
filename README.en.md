@@ -28,9 +28,18 @@ You can use each joker once per game. The daily challenge has no jokers.
 
 There are 14 badges and 4 leaderboards: total correct answers, survival record, career stars and online wins. Sign in with your cayadev.com account and your progress, stars and stats follow you to every device.
 
-## Your own question pack
+## Your own questions
 
-In Settings you can upload a JSON file with your own questions (for a class or a group of friends, say). Your pack is used in single-player modes and in rooms you host.
+In **Write questions** you build your own question packs: 4 answers per question, one right answer, a category, a difficulty and an optional fun fact. You can edit or delete questions later. Your packs are kept in the cloud when you're signed in to cayadev.com, otherwise in your browser (up to 20 packs, 200 questions each).
+
+- **On your own:** play a pack with "Play this pack", or pick it in quick play.
+- **In a room, with the host's pack:** the host picks their pack under "Questions" and the questions go to everyone in the room.
+- **Everyone brings questions:** each player in the room picks one of their packs and adds up to 5 questions. In the match the questions take turns; when your own question comes up you sit that round out and then see how many people got it. Used questions are removed from the room after the match.
+- **Sharing:** copy your pack as JSON text with "Export"; a friend adds it with "Import" by pasting it or uploading the file.
+
+Questions sent through a room are shortened (question 180, answer 70, fun fact 150 characters) because room state is limited to 64 KB. Questions players write are only visible in that room; there is no public pack gallery.
+
+The JSON format, if you'd rather write it by hand or generate it with another tool:
 
 ```json
 {
@@ -56,6 +65,7 @@ In Settings you can upload a JSON file with your own questions (for a class or a
 - `diff`: 1 easy, 2 medium, 3 hard.
 - `choices`: exactly 4 different answers. `answer`: the position of the right one (0-3). Answers are shuffled in the game.
 - Broken questions are skipped and the reason is shown; the file can be 1 MB at most.
+- All your packs together can't exceed about 240 KB (the cloud save slot limit).
 
 ## For developers
 
@@ -64,8 +74,8 @@ The game is plain HTML, CSS and JavaScript with no build step and no dependencie
 | File | What it holds |
 | --- | --- |
 | `index.html`, `style.css` | Page and styling |
-| `js/engine.js` | Rules: scoring, jokers, career, question picking, the multiplayer match (no DOM, fully tested) |
-| `js/game.js` | Screens, game flow and the CaYaGame SDK connection |
+| `js/engine.js` | Rules: scoring, jokers, career, question picking, the multiplayer match, player questions (no DOM, fully tested) |
+| `js/game.js` | Screens, question editor, game flow and the CaYaGame SDK connection |
 | `js/audio.js` | Sound effects generated on the fly with WebAudio (no audio files) |
 | `js/art.js`, `js/fx.js` | SVG icons, radar chart, background, confetti |
 | `data/packs.json` | Which question packs load; add a line here to ship a new pack |

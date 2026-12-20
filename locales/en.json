@@ -22,7 +22,6 @@
   "seconds": "{n}s",
   "questionsN": "{n, plural, one {# question} other {# questions}}",
   "points": "{n, number} pts",
-
   "profile": {
     "level": "Level {n}",
     "xp": "{xp, number} / {next, number} XP",
@@ -37,7 +36,6 @@
     "sage": "Sage",
     "legend": "Legend"
   },
-
   "mode": {
     "career": "Career",
     "careerDesc": "12 stages of rising difficulty. Collect stars to unlock the next one.",
@@ -52,9 +50,10 @@
     "onlineDesc": "Open a room and share the code. Everyone answers the same question at once.",
     "board": "Leaderboards",
     "stats": "Stats and badges",
-    "settings": "Settings"
+    "settings": "Settings",
+    "editor": "Write questions",
+    "editorDesc": "Write your own questions, build a pack and quiz your friends in a room."
   },
-
   "cat": {
     "science": "Science",
     "history": "History",
@@ -75,7 +74,6 @@
     "mixed": "Mixed",
     "ramp": "Easy to hard"
   },
-
   "quick": {
     "title": "Quick play",
     "categories": "Categories",
@@ -85,9 +83,9 @@
     "available": "{n} questions available",
     "pack": "Question pack",
     "packCore": "Core pack only",
-    "packAll": "Include my uploaded packs"
+    "packAll": "Include my uploaded packs",
+    "packOne": "My pack: {name} ({n})"
   },
-
   "career": {
     "title": "Career",
     "stars": "{n} / {max} stars",
@@ -111,7 +109,6 @@
       "c12": "Grand final"
     }
   },
-
   "play": {
     "progress": "{n} / {total}",
     "score": "Score",
@@ -133,7 +130,6 @@
     "nextIn": "Next question in {n}s",
     "keys": "Tip: answer with keys 1-4 and press Space to continue."
   },
-
   "joker": {
     "fifty": "50:50",
     "fiftyDesc": "Removes two wrong answers.",
@@ -148,7 +144,6 @@
     "used": "Used",
     "active": "Active"
   },
-
   "result": {
     "title": "Game over",
     "perfect": "Flawless!",
@@ -169,7 +164,6 @@
     "review": "Review the questions",
     "dailyShare": "Today's set: {correct}/{total} correct, {score, number} points"
   },
-
   "board": {
     "title": "Leaderboards",
     "correct": "Total correct",
@@ -181,7 +175,6 @@
     "yourBest": "Your record: {n, number}",
     "you": "you"
   },
-
   "stats": {
     "title": "Stats and badges",
     "games": "Games",
@@ -195,7 +188,6 @@
     "hidden": "Hidden badge",
     "noData": "Play a few games to fill this in."
   },
-
   "ach": {
     "unlocked": "Badge earned: {name}",
     "first-game": "First step",
@@ -227,7 +219,6 @@
     "no-jokers": "Pure knowledge",
     "no-jokers.d": "Play a flawless game without using a joker."
   },
-
   "settings": {
     "title": "Settings",
     "language": "Language",
@@ -241,19 +232,16 @@
     "motion": "Reduce motion",
     "motionSystem": "Follow device setting",
     "packs": "Your question packs",
-    "packsHelp": "Add your own questions with a JSON file. The format is in the README; packs work in single-player modes and in rooms you host.",
+    "packsHelp": "Write your own questions or add them from a JSON file. Your packs work in quick play and in rooms you host.",
     "packUpload": "Upload pack (.json)",
     "packAdded": "{name}: {n} questions added.",
     "packErrors": "{n, plural, one {# question skipped} other {# questions skipped}}: {first}",
     "packInvalid": "This file couldn't be read: {reason}",
     "packTooBig": "The file is too large (1 MB at most).",
-    "packRemove": "Remove",
-    "noPacks": "No packs uploaded.",
     "reset": "Reset progress",
     "resetConfirm": "Delete all your progress, stars and stats? This can't be undone.",
     "resetDone": "Progress reset."
   },
-
   "room": {
     "title": "Room",
     "code": "Room code: {code}",
@@ -282,6 +270,74 @@
     "youWon": "You won!",
     "yourRank": "You finished #{n}",
     "lobbyFail": "Couldn't join a room. Try again in a moment.",
-    "mixedLang": "Everyone sees the questions in their own language."
+    "mixedLang": "Everyone sees the questions in their own language.",
+    "source": "Questions",
+    "srcPlayers": "Everyone brings questions",
+    "srcHostPack": "Host's pack: {name}",
+    "ownLang": "In this room questions show in the language they were written in.",
+    "contribTitle": "Your questions",
+    "contribHelp": "In this room the questions come from the players. Pick one of your packs and up to {n} of its questions join the room. When your own question comes up, you sit that round out.",
+    "contribDone": "You've added {n, plural, one {# question} other {# questions}}.",
+    "contribUndo": "Undo",
+    "contribAdd": "Add questions",
+    "contribNoPack": "You have no questions to add. Make a pack in \"Write questions\" first.",
+    "contribTotal": "The room has {n, plural, one {# question} other {# questions}} in total.",
+    "contribNeed": "The room needs at least 3 questions to start.",
+    "contribFail": "Your questions couldn't be added to the room.",
+    "packMissing": "The chosen pack is missing or empty.",
+    "askedBy": "Asked by {name}",
+    "author": "question author",
+    "yourTurnWatch": "This one's your question. You're watching this round.",
+    "yourQuestionResult": "Your question: {n} of {total} got it right"
+  },
+  "editor": {
+    "title": "My question packs",
+    "intro": "Write your own questions: 4 answers each, one of them right. Play your pack alone, quiz your friends in a room or share it as JSON.",
+    "newPack": "New pack",
+    "import": "Import",
+    "edit": "Edit",
+    "play": "Play this pack",
+    "delete": "Delete",
+    "empty": "You don't have a pack yet. Create one and write your first question.",
+    "tooManyPacks": "You can have up to 20 packs.",
+    "defaultName": "My pack {n}",
+    "packsN": "{n, plural, one {# pack} other {# packs}}",
+    "packName": "Pack name",
+    "packLang": "Language of the questions",
+    "langOther": "Another language",
+    "addQuestion": "Add question",
+    "editQuestion": "Edit question",
+    "export": "Export",
+    "noQuestions": "This pack has no questions yet.",
+    "deletePack": "Delete pack",
+    "deletePackConfirm": "Delete the pack \"{name}\" and all its questions?",
+    "deleteConfirm": "Delete this question?",
+    "packFull": "A pack can hold up to {n} questions.",
+    "question": "Question",
+    "questionPh": "Type your question…",
+    "choices": "Answers",
+    "choicesHelp": "Tick the circle next to the right answer. The answers are shuffled in the game.",
+    "choicePhRight": "Right answer",
+    "choicePh": "Answer {n}",
+    "choice": "Answer {n}",
+    "category": "Category",
+    "fact": "Fun fact (optional)",
+    "factPh": "A short fact shown after the answer",
+    "save": "Save",
+    "saveAndNew": "Save and write another",
+    "cancel": "Cancel",
+    "saved": "Question saved.",
+    "errQuestion": "The question needs at least 3 characters.",
+    "errChoices": "Fill in all four answers.",
+    "errDuplicate": "The answers must all be different.",
+    "exportHelp": "Copy this text and send it to a friend; they can add it to their packs with \"Import\".",
+    "copy": "Copy",
+    "copied": "Copied.",
+    "copyManual": "The text is selected; press Ctrl+C or long-press to copy it.",
+    "importHelp": "Paste a pack's JSON text here or upload its file. A pack with the same id is replaced.",
+    "pastePh": "Paste the JSON text here",
+    "importGo": "Import",
+    "full": "Your packs have reached the storage limit (about 240 KB). Delete a pack and try again.",
+    "saveFail": "Your packs couldn't be saved. Try again in a moment."
   }
 }

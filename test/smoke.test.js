@@ -53,7 +53,7 @@ test('tek oyunculu kipler: hızlı oyun, jokerler, kariyer, hayatta kalma, gün�
   try {
     await waitFor(() => w.visible('s-home') && w.document.querySelector('[data-mode="quick"]'), 8000, 'ana sayfa');
     assert.match(w.document.querySelector('.hero h1').textContent, /Bilgi Yarışı/);
-    assert.equal(w.document.querySelectorAll('.tile').length, 5);
+    assert.equal(w.document.querySelectorAll('.tile').length, 6);
 
     // Hızlı oyun: 5 soru, yalnız Bilim
     w.click(w.document.querySelector('[data-mode="quick"]'));
@@ -135,22 +135,74 @@ test('tek oyunculu kipler: hızlı oyun, jokerler, kariyer, hayatta kalma, gün�
     w.click(w.document.querySelector('[data-b="survival"]'));
     await waitFor(() => /rekorun/.test(w.$('board-list').textContent));
 
-    // Ayarlar: kendi soru paketi yükle
-    w.click(w.$('btn-settings'));
-    await waitFor(() => w.visible('s-settings'));
-    const pack = { pack: 'sinif', name: 'Sınıf paketi', questions: [
-      { id: 'q1', cat: 'science', diff: 1, q: 'Test sorusu bir?', choices: ['a', 'b', 'c', 'd'], answer: 0 },
-      { id: 'q2', cat: 'science', diff: 1, q: 'Test sorusu iki?', choices: ['a', 'b', 'c', 'd'], answer: 1 },
+    // Soru düzenleyici: paket oluştur, soru yaz, hatalı kaydı reddet, dışa ve içe aktar, kendi paketini oyna
+    w.click(w.$('btn-back'));
+    await waitFor(() => w.visible('s-home'));
+    w.click(w.document.querySelector('[data-mode="editor"]'));
+    await waitFor(() => w.visible('s-editor') && w.$('ed-new'));
+    assert.match(w.$('s-editor').textContent, /Henüz paketin yok/);
+    w.click(w.$('ed-new'));
+    await waitFor(() => w.$('ed-add'), 2000, 'paket ekranı');
+    w.click(w.$('ed-add'));
+    await waitFor(() => w.$('ed-form'));
+    w.$('ed-form').dispatchEvent({ type: 'submit' });
+    assert.ok(!w.$('f-err').hidden, 'boş soru reddedilir');
+    const writeQ = (q, choices, right) => {
+      w.$('f-q').type_(q);
+      choices.forEach((c, i) => w.$('f-c' + i).type_(c));
+      w.click(w.$('f-ans' + right));
+    };
+    writeQ('Kendi sorum bir?', ['a', 'b', 'b', 'd'], 1);
+    w.$('ed-form').dispatchEvent({ type: 'submit' });
+    assert.match(w.$('f-err').textContent, /farklı/, 'aynı seçenekler reddedilir');
+    w.$('f-c2').type_('c');
+    w.click(w.$('f-save-new'));
+    await waitFor(() => w.$('f-q') && w.$('f-q').value === '', 2000, 'yeni soru formu');
+    writeQ('Kendi sorum iki?', ['e', 'f', 'g', 'h'], 3);
+    w.click(w.$('f-save-new'));
+    await waitFor(() => w.$('f-q') && w.$('f-q').value === '');
+    writeQ('Kendi sorum üç?', ['i', 'j', 'k', 'l'], 0);
+    w.$('ed-form').dispatchEvent({ type: 'submit' });
+    await waitFor(() => w.document.querySelectorAll('.qlist li').length === 3, 2000, 'üç soru');
+    assert.match(w.document.querySelector('.qlist li').textContent, /b/, 'doğru cevap listede');
+    const nameIn = w.$('ed-name'); nameIn.value = 'Sınıf paketi'; nameIn.dispatchEvent({ type: 'change' });
+    await waitFor(() => /Sınıf paketi/.test(w.document.querySelector('#s-editor h2').textContent));
+    // soruyu düzenle
+    w.click(w.document.querySelector('[data-q="1"]'));
+    await waitFor(() => w.$('f-q') && w.$('f-q').value === 'Kendi sorum iki?');
+    w.$('f-q').type_('Kendi sorum iki (düzeltildi)?');
+    w.$('ed-form').dispatchEvent({ type: 'submit' });
+    await waitFor(() => /düzeltildi/.test(w.$('s-editor').textContent));
+    // dışa aktar
+    w.click(w.$('ed-export'));
+    await waitFor(() => w.$('io-out'));
+    const exported = JSON.parse(w.$('io-out').value);
+    assert.equal(exported.questions.length, 3);
+    assert.equal(exported.name, 'Sınıf paketi');
+    assert.equal(exported.questions[0].answer, 1);
+    // içe aktar: başka bir paket (bir sorusu bozuk)
+    w.$('io-in').type_(JSON.stringify({ pack: 'arkadas', name: 'Arkadaş paketi', questions: [
+      { id: 'q1', cat: 'science', diff: 1, q: 'İçe aktarılan bir?', choices: ['a', 'b', 'c', 'd'], answer: 0 },
+      { id: 'q2', cat: 'history', diff: 1, q: 'İçe aktarılan iki?', choices: ['a', 'b', 'c', 'd'], answer: 1 },
       { id: 'kotu', q: 'Bozuk', choices: ['a'], answer: 0 },
-    ] };
-    const input = w.$('set-pack');
-    input.files = [{ size: 400, text: () => Promise.resolve(JSON.stringify(pack)) }];
-    input.dispatchEvent({ type: 'change', target: input });
-    await waitFor(() => w.document.querySelector('.packs li'), 3000, 'paket listesi');
+    ] }));
+    w.click(w.$('io-go'));
+    await waitFor(() => /Arkadaş paketi/.test(w.$('s-editor').textContent) && w.document.querySelectorAll('.qlist li').length === 2, 2000, 'içe aktarılan paket');
     assert.match(w.$('toasts').textContent, /2 soru eklendi/);
     w.click(w.$('btn-back'));
+    await waitFor(() => w.document.querySelectorAll('.pack-card').length === 2, 2000, 'iki paket');
+    // kendi paketini oyna
+    w.click(w.document.querySelector('[data-play]'));
+    await waitFor(() => w.visible('s-play'));
+    await waitFor(() => [...w.document.querySelectorAll('#answers .ans')].some((b) => !b.disabled), 4000);
+    assert.match(w.$('q-text').textContent, /Kendi sorum/);
+    assert.equal(await playSolo(w, (a) => a[0]), 3);
+    w.click(w.$('res-menu'));
+    await waitFor(() => w.visible('s-home'));
     w.click(w.document.querySelector('[data-mode="quick"]'));
-    await waitFor(() => w.document.querySelector('[data-seg="pack"]'), 2000, 'paket seçimi');
+    await waitFor(() => w.$('quick-pack'), 2000, 'paket seçimi');
+    assert.equal(w.$('quick-pack').value, 'p:' + exported.pack);
+    w.click(w.$('btn-back'));
 
     // Dil değişimi: arayüz ve sorular İngilizceye geçer
     w.click(w.$('btn-settings'));
@@ -160,9 +212,11 @@ test('tek oyunculu kipler: hızlı oyun, jokerler, kariyer, hayatta kalma, gün�
     w.click(w.$('btn-back'));
     await waitFor(() => /Quiz Race/.test(w.document.querySelector('.hero h1').textContent));
     w.click(w.document.querySelector('[data-mode="quick"]'));
+    const qp = w.$('quick-pack'); qp.value = 'core'; qp.dispatchEvent({ type: 'change' });
+    await waitFor(() => w.$('quick-pack').value === 'core');
     w.click(w.$('quick-go'));
     await waitFor(() => [...w.document.querySelectorAll('#answers .ans')].some((b) => !b.disabled), 4000);
-    assert.match(w.$('q-cat').textContent, /Science/);
+    assert.match(w.$('q-cat').textContent, /Science|History|Geography|Nature|Arts|Technology|Sports|Maths/);
 
     assert.deepEqual(w.errors.map(String), []);
     assert.deepEqual(rejections.map(String), []);
@@ -212,6 +266,48 @@ test('çok oyunculu: iki sekme aynı odada maçı baştan sona oynar', { skip, t
     // rövanş: iki sekme odaya döner
     A.click(A.$('pod-again'));
     await waitFor(() => A.visible('s-room') && B.visible('s-room'), 4000, 'rövanş lobisi');
+    // "Herkes soru getirsin": iki sekme de paket yapar, sorularını katar; kendi sorusunda o turu izler
+    const importPack = async (w, tag) => {
+      w.click(w.document.querySelector('#c-editor') || w.document.querySelector('[data-mode="editor"]'));
+      await waitFor(() => w.visible('s-editor') && w.$('ed-import'));
+      w.click(w.$('ed-import'));
+      await waitFor(() => w.$('io-in'));
+      w.$('io-in').type_(JSON.stringify({ pack: tag, name: tag, questions: Array.from({ length: 4 }, (_, i) => ({ id: 'q' + i, q: `${tag} soru ${i}?`, choices: ['a', 'b', 'c', 'd'], answer: i % 4 })) }));
+      w.click(w.$('io-go'));
+      await waitFor(() => w.$('ed-add'));
+      w.click(w.$('btn-back')); // paket -> liste
+      w.click(w.$('btn-back')); // liste -> oda
+      await waitFor(() => w.visible('s-room'), 2000, tag + ' odaya döner');
+    };
+    const src = A.$('m-src'); src.value = 'players'; src.dispatchEvent({ type: 'change' });
+    await waitFor(() => B.$('c-editor') && A.$('c-editor'), 4000, 'katkı paneli');
+    assert.ok(A.$('room-start').disabled, 'soru yokken başlamaz');
+    await importPack(A, 'aaa'); await importPack(B, 'bbb');
+    for (const w of [A, B]) { await waitFor(() => w.$('c-add')); w.click(w.$('c-add')); }
+    await waitFor(() => /Odada toplam 8 soru/.test(A.$('s-room').textContent) && !A.$('room-start').disabled, 4000, 'sekiz soru katıldı');
+    A.click(A.$('room-start'));
+    await waitFor(() => A.visible('s-play') && B.visible('s-play'), 4000, 'oyuncu soruları maçı');
+    let authorRounds = 0; let prevText = '';
+    for (let q = 0; q < 5; q++) {
+      await waitFor(() => A.document.querySelector('#q-by:not([hidden])') && A.$('q-text').textContent !== prevText && A.$('q-text').textContent === B.$('q-text').textContent && A.$('ready').hidden && B.$('ready').hidden, 5000, 'soru ' + (q + 1));
+      prevText = A.$('q-text').textContent;
+      const mineA = /aaa/.test(A.$('q-text').textContent);
+      const [author, other] = mineA ? [A, B] : [B, A];
+      await waitFor(() => [...other.document.querySelectorAll('#answers .ans')].some((b) => !b.disabled), 5000, 'diğer oyuncu cevaplayabilir');
+      assert.ok([...author.document.querySelectorAll('#answers .ans')].every((b) => b.disabled), 'yazar cevaplayamaz');
+      assert.match(author.$('reveal').textContent, /Bu soru senin|your question/);
+      authorRounds++;
+      other.click([...other.document.querySelectorAll('#answers .ans')].find((b) => !b.disabled));
+      await waitFor(() => author.document.querySelector('#answers .ans.right') && other.document.querySelector('#answers .ans.right'), 5000, 'açıklama');
+      assert.match(author.$('reveal').textContent, /Senin sorun|Your question/);
+    }
+    assert.equal(authorRounds, 5);
+    await waitFor(() => A.visible('s-podium') && B.visible('s-podium'), 6000, 'kürsü 2');
+    // kullanılan sorular odadan kalktı
+    assert.equal(Object.keys(A.win.CaYaGame.rooms.state).filter((k) => /\.qs$/.test(k)).length, 0);
+    A.click(A.$('pod-again'));
+    await waitFor(() => A.visible('s-room') && B.visible('s-room'), 4000, 'rövanş lobisi 2');
+
     // B ayrılır, A tek kalır
     B.click(B.$('room-leave'));
     await waitFor(() => B.visible('s-home'));

@@ -270,6 +270,59 @@
    * Süreler host saatine göre değil, istemcinin durumu aldığı ana göre çizilir; geçen süreyi istemci ölçüp yollar.
    */
   var MP = { readyMs: 2500, revealMs: 5500, graceMs: 1500, maxPlayers: 8 };
+  /** Oda kaynağı: temel paket, temel + kendi paketlerim, tek bir paketim (p:<id>) ya da oyuncuların kattığı sorular. */
+  var PACK_RE = /^(core|all|players|p:[a-z0-9][a-z0-9_-]{0,39})$/;
+  /** Odada taşınan sorular kısaltılır: oda durumu 64 KB, tek mesaj 16 KB ile sınırlı. */
+  var ROOM_LIMITS = { q: 180, choice: 70, fact: 150, perPlayer: 5, chunkBytes: 9000 };
+
+  function byteLen(str) { return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(str).length : str.length * 3; }
+  /** Bir soruyu odada taşınacak kısa biçime çevirir (kimlik yok). */
+  function roomQuestion(q) {
+    var out = { cat: q.cat, diff: q.diff, q: q.q.slice(0, ROOM_LIMITS.q), choices: q.choices.map(function (c) { return c.slice(0, ROOM_LIMITS.choice); }), answer: q.answer };
+    if (q.fact) out.fact = q.fact.slice(0, ROOM_LIMITS.fact);
+    return out;
+  }
+  /** Oyuncunun odaya katacağı sorular: denetlenir, kısaltılır, en çok 5 tane. */
+  function contribution(list, seed) {
+    var arr = Array.isArray(list) ? list.slice(0, 400) : [];
+    var res = validatePack({ pack: 'room', questions: arr.map(function (q, i) { return Object.assign({}, q, { id: 'k' + i }); }) });
+    var qs = seed === undefined ? res.questions : shuffle(res.questions, rng(seed));
+    return qs.slice(0, ROOM_LIMITS.perPlayer).map(roomQuestion);
+  }
+  /**
+   * Oyuncuların kattığı soruları maça dizer. byPlayer: { oyuncuKimliği: [soru...] }.
+   * Sırayla her oyuncudan bir soru alınır; dönüş { qids, items: { qid: soru }, authors: { qid: oyuncuKimliği } }.
+   */
+  function collectContributions(byPlayer, seed, count) {
+    var rand = rng(seed); var lists = {};
+    Object.keys(byPlayer || {}).sort().forEach(function (pid) {
+      var c = contribution(byPlayer[pid]);
+      if (c.length) lists[pid] = shuffle(c.map(function (q, i) { return { q: q, qid: 'r-' + hashStr(pid + ':' + seed).toString(36) + '-' + i, pid: pid }; }), rand);
+    });
+    var order = shuffle(Object.keys(lists), rand);
+    var out = { qids: [], items: {}, authors: {} };
+    var progress = true;
+    while (progress && out.qids.length < count) {
+      progress = false;
+      for (var i = 0; i < order.length && out.qids.length < count; i++) {
+        var x = lists[order[i]].shift(); if (!x) continue;
+        progress = true; out.qids.push(x.qid); out.items[x.qid] = x.q; out.authors[x.qid] = x.pid;
+      }
+    }
+    return out;
+  }
+  /** Soruları oda durumuna sığacak parçalara böler: her parça JSON olarak en çok chunkBytes. */
+  function chunkItems(items, maxBytes) {
+    maxBytes = maxBytes || ROOM_LIMITS.chunkBytes;
+    var chunks = []; var cur = {}; var size = 2;
+    Object.keys(items).forEach(function (id) {
+      var add = byteLen(JSON.stringify(id) + ':' + JSON.stringify(items[id])) + 1;
+      if (size + add > maxBytes && Object.keys(cur).length) { chunks.push(cur); cur = {}; size = 2; }
+      cur[id] = items[id]; size += add;
+    });
+    if (Object.keys(cur).length) chunks.push(cur);
+    return chunks;
+  }
 
   function defaultMatchSettings() { return { cats: null, count: 10, timeSec: 15, diff: 'mixed', jokers: true, pack: 'core' }; }
   function sanitizeSettings(s) {
@@ -282,7 +335,8 @@
       timeSec: [10, 15, 20, 30].indexOf(s.timeSec) >= 0 ? s.timeSec : d.timeSec,
       diff: [1, 2, 3, 'mixed', 'ramp'].indexOf(s.diff) >= 0 ? s.diff : d.diff,
       jokers: s.jokers !== false,
-      pack: s.pack === 'all' ? 'all' : 'core',
+      pack: PACK_RE.test(String(s.pack)) ? String(s.pack) : 'core',
+      packName: /^p:/.test(String(s.pack)) ? cleanText(s.packName, 60) : '',
     };
   }
   function emptySeat(name) { return { name: name || '', score: 0, streak: 0, best: 0, correct: 0, used: {}, last: 0 }; }
@@ -299,16 +353,17 @@
     });
     return Object.assign({}, m, { seats: next });
   }
-  function startMatch(m, bank, players, seed, avoid) {
+  function startMatch(m, bank, players, seed, avoid, preset) {
     var s = m.settings;
-    var qids = pickQuestions(bank, { cats: s.cats, diff: s.diff, count: s.count, seed: seed, avoid: avoid });
+    var qids = preset ? preset.qids.slice() : pickQuestions(bank, { cats: s.pack === 'core' || s.pack === 'all' ? s.cats : null, diff: s.diff, count: s.count, seed: seed, avoid: avoid });
     var seats = {};
     (players || []).forEach(function (p) { if (!p.spectator) seats[p.id] = emptySeat(p.name); });
-    return { v: 1, round: (m.round || 0) + 1, phase: 'question', settings: s, seed: seed, qids: qids, idx: 0, seq: (m.seq || 0) + 1, answers: {}, results: null, seats: seats, extra: m.extra || null };
+    return { v: 1, round: (m.round || 0) + 1, phase: 'question', settings: s, seed: seed, qids: qids, idx: 0, seq: (m.seq || 0) + 1, answers: {}, results: null, seats: seats, authors: preset && preset.authors ? preset.authors : null };
   }
   /** Host bir oyuncunun cevabını kaydeder. a: { seq, choice (0-3 ya da null), ms, joker } */
   function recordAnswer(m, pid, a) {
     if (!m || m.phase !== 'question' || !isObj(a) || a.seq !== m.seq || !m.seats[pid] || m.answers[pid]) return null;
+    if (authorOf(m) === pid) return null; // kendi sorusunu cevaplayamaz
     var choice = a.choice === 0 || a.choice === 1 || a.choice === 2 || a.choice === 3 ? a.choice : null;
     var ms = clamp(Number(a.ms) || 0, 0, m.settings.timeSec * 1000);
     var joker = null;
@@ -317,8 +372,11 @@
     var answers = Object.assign({}, m.answers); answers[pid] = { choice: choice, ms: ms, joker: joker, fifty: fifty };
     return Object.assign({}, m, { answers: answers });
   }
+  /** Açık sorunun yazarı (oyuncu soruları kipinde), yoksa null. */
+  function authorOf(m) { return (m && m.authors && m.qids && m.authors[m.qids[m.idx]]) || null; }
   function everyoneAnswered(m, activeIds) {
-    var ids = (activeIds || Object.keys(m.seats)).filter(function (id) { return m.seats[id]; });
+    var author = authorOf(m);
+    var ids = (activeIds || Object.keys(m.seats)).filter(function (id) { return m.seats[id] && id !== author; });
     return ids.length > 0 && ids.every(function (id) { return m.answers[id]; });
   }
   /** Soruyu kapatır, puanları hesaplar. questionOf(id) bankadan soruyu verir (cevap için). */
@@ -326,9 +384,10 @@
     if (m.phase !== 'question') return m;
     var q = questionOf(m.qids[m.idx]) || {};
     var limitMs = m.settings.timeSec * 1000;
-    var seats = {}; var results = {}; var dist = [0, 0, 0, 0];
+    var seats = {}; var results = {}; var dist = [0, 0, 0, 0]; var author = authorOf(m);
     Object.keys(m.seats).forEach(function (pid) {
       var seat = Object.assign({}, m.seats[pid], { used: Object.assign({}, m.seats[pid].used) });
+      if (pid === author) { seat.last = 0; seats[pid] = seat; results[pid] = { author: true, choice: null, correct: false, points: 0, ms: null, joker: null }; return; }
       var a = m.answers[pid];
       var correct = Boolean(a && a.choice !== null && a.choice === q.answer);
       if (a && a.choice !== null) dist[a.choice]++;
@@ -363,6 +422,7 @@
     newSolo: newSolo, useJoker: useJoker, soloAnswer: soloAnswer, soloSkip: soloSkip,
     dayKey: dayKey, dailyStreak: dailyStreak,
     defaultMatchSettings: defaultMatchSettings, sanitizeSettings: sanitizeSettings, newMatch: newMatch, syncSeats: syncSeats, startMatch: startMatch,
-    recordAnswer: recordAnswer, everyoneAnswered: everyoneAnswered, revealQuestion: revealQuestion, nextQuestion: nextQuestion, standings: standings,
+    recordAnswer: recordAnswer, everyoneAnswered: everyoneAnswered, authorOf: authorOf,
+    ROOM_LIMITS: ROOM_LIMITS, roomQuestion: roomQuestion, contribution: contribution, collectContributions: collectContributions, chunkItems: chunkItems, byteLen: byteLen, revealQuestion: revealQuestion, nextQuestion: nextQuestion, standings: standings,
   };
 });

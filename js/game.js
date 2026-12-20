@@ -54,7 +54,35 @@
   // ================================================================= soru bankaları
   var coreBank = E.createBank([]); var fullBank = E.createBank([]);
   var bankLang = null;
-  function userPacks() { var p = G.storage.get('packs', []); return Array.isArray(p) ? p : []; }
+  /*
+   * Oyuncunun kendi soru paketleri. Girişli oyuncuda bulut kayıtta ('packs' yuvası), misafirde tarayıcıda durur.
+   * Paket: { id, name, lang, questions: [{ id, cat, diff, q, choices[4], answer, fact? }], updated }
+   */
+  var PACKS = [];
+  var PACKS_MAX_BYTES = 240000; // bulut kayıt yuvası 256 KB
+  var MAX_PACKS = 20, MAX_PER_PACK = 200;
+  function userPacks() { return PACKS; }
+  function packById(id) { return PACKS.filter(function (p) { return p.id === id; })[0] || null; }
+  function cleanPacks(list) {
+    return (Array.isArray(list) ? list : []).slice(0, MAX_PACKS).map(function (p) {
+      var r = E.validatePack({ pack: p && p.id, questions: (p && p.questions) || [] });
+      return { id: r.pack.id, name: String((p && p.name) || r.pack.id).slice(0, 60), lang: ['tr', 'en'].indexOf(p && p.lang) >= 0 ? p.lang : '', questions: r.questions.slice(0, MAX_PER_PACK).map(stripPack), updated: (p && p.updated) || 0 };
+    });
+  }
+  function stripPack(q) { var o = Object.assign({}, q); delete o.pack; return o; }
+  async function loadPacks() {
+    try { var s = await G.save.load('packs'); if (s && s.data && Array.isArray(s.data.packs)) PACKS = cleanPacks(s.data.packs); } catch (e) { /* yok */ }
+  }
+  function packsBytes(list) { return E.byteLen(JSON.stringify({ v: 1, packs: list })); }
+  function savePacks() {
+    if (packsBytes(PACKS) > PACKS_MAX_BYTES) { toast(t('editor.full'), 'bad'); return false; }
+    G.save.store('packs', { v: 1, packs: PACKS }).catch(function () { toast(t('editor.saveFail'), 'bad'); });
+    rebuildFull();
+    return true;
+  }
+  /** Paket sorularının bankadaki kimliği: başka paketlerle ve temel paketle çakışmasın diye paket adıyla. */
+  function packQuestions(p) { return (p.questions || []).map(function (q) { return Object.assign({}, q, { id: ('u-' + p.id + '-' + q.id).slice(0, 60), pack: p.id }); }); }
+  function packBank(id) { var p = packById(id); return E.createBank(p ? packQuestions(p) : []); }
   async function loadBanks(lang) {
     var ql = QLANGS.indexOf(lang) >= 0 ? lang : 'en';
     if (bankLang === ql && coreBank.size) return;
@@ -74,13 +102,28 @@
   }
   function rebuildFull() {
     fullBank = E.createBank(coreBank.all());
-    userPacks().forEach(function (p) { fullBank.add(p.questions || []); });
+    PACKS.forEach(function (p) { fullBank.add(packQuestions(p)); });
   }
-  function bankFor(pack) { return pack === 'all' ? fullBank : coreBank; }
+  function bankFor(pack) {
+    if (pack === 'all') return fullBank;
+    if (/^p:/.test(String(pack))) { var b = packBank(pack.slice(2)); if (b.size) return b; }
+    return coreBank;
+  }
+  function packOptions(withCore, withPlayers) {
+    var o = [];
+    if (withCore) { o.push(['core', t('quick.packCore')]); if (PACKS.length) o.push(['all', t('quick.packAll')]); }
+    PACKS.forEach(function (p) { if (p.questions.length) o.push(['p:' + p.id, t('quick.packOne', { name: p.name, n: p.questions.length })]); });
+    if (withPlayers) o.push(['players', t('room.srcPlayers')]);
+    return o;
+  }
+  function selectField(id, label, options, current, disabled) {
+    return '<label class="field"><span class="field-label">' + esc(label) + '</span><select id="' + id + '"' + (disabled ? ' disabled' : '') + '>' +
+      options.map(function (o) { return '<option value="' + esc(String(o[0])) + '"' + (String(o[0]) === String(current) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></label>';
+  }
 
   // ================================================================= ekranlar
   var screen = 'loading';
-  var SCREENS = ['loading', 'home', 'career', 'quick', 'play', 'result', 'board', 'stats', 'settings', 'room', 'podium'];
+  var SCREENS = ['loading', 'home', 'career', 'quick', 'play', 'result', 'board', 'stats', 'settings', 'room', 'podium', 'editor'];
   var RENDER = {};
   function show(name, opts) {
     screen = name;
@@ -101,7 +144,7 @@
   function renderSoundBtn() { $('btn-sound').innerHTML = ART.icon(A.muted ? 'mute' : 'sound', 22); $('btn-sound').setAttribute('aria-label', t('settings.sound') + ': ' + t(A.muted ? 'off' : 'on')); }
   renderSoundBtn();
   $('btn-sound').addEventListener('click', function () { P.prefs.sound = A.muted; A.setMuted(!P.prefs.sound); renderSoundBtn(); A.play('tap'); saveProfile(); if (screen === 'settings') rerender(); });
-  $('btn-settings').addEventListener('click', function () { if (screen === 'play' || screen === 'room') return; A.play('tap'); show('settings'); });
+  $('btn-settings').addEventListener('click', function () { if (screen === 'play' || screen === 'room' || screen === 'podium') return; A.play('tap'); show('settings'); });
   $('btn-back').addEventListener('click', goBack);
   function goBack() {
     A.play('tap');
@@ -110,6 +153,7 @@
       return confirmBox(t('quitConfirm'), function () { endPlay(); show('home'); });
     }
     if (screen === 'room' || screen === 'podium') return confirmBox(t('room.leave') + '?', function () { leaveRoom(); });
+    if (screen === 'editor') return edBack();
     if (screen === 'result' && lastResult && lastResult.mode === 'career') return show('career');
     show('home');
   }
@@ -193,7 +237,8 @@
         tile('quick', 'quick', t('mode.quick'), t('mode.quickDesc'), '', '#38bdf8') +
         tile('survival', 'survival', t('mode.survival'), t('mode.survivalDesc'), P.stats.survivalBest ? t('board.yourBest', { n: P.stats.survivalBest }) : '', '#ef4444') +
         tile('daily', 'daily', t('mode.daily'), dailyDone ? t('mode.dailyDone', { score: dailyDone.score }) : t('mode.dailyDesc'), P.daily.streak > 1 ? ART.icon('flame', 14) + ' ' + P.daily.streak : '', '#facc15', dailyDone) +
-        tile('online', 'online', t('mode.online'), t('mode.onlineDesc'), '', '#34d399', false, 'wide') +
+        tile('online', 'online', t('mode.online'), t('mode.onlineDesc'), '', '#34d399') +
+        tile('editor', 'pen', t('mode.editor'), t('mode.editorDesc'), PACKS.length ? t('editor.packsN', { n: PACKS.length }) : '', '#e879f9') +
       '</div>' +
       '<div class="minor">' +
         '<button type="button" class="btn ghost" data-go="board">' + ART.icon('trophy', 18) + esc(t('mode.board')) + '</button>' +
@@ -214,6 +259,7 @@
     if (mode === 'survival') return startSurvival();
     if (mode === 'daily') { if (P.daily.results[E.dayKey()]) return toast(t('mode.dailyDone', { score: P.daily.results[E.dayKey()].score })); return startDaily(); }
     if (mode === 'online') return openOnline();
+    if (mode === 'editor') { ed.view = 'list'; return show('editor'); }
   }
 
   // ================================================================= KARİYER
@@ -258,7 +304,8 @@
   // ================================================================= HIZLI OYUN AYARLARI
   RENDER.quick = function () {
     var Q = P.prefs.quick; var el = $('s-quick');
-    var hasPacks = userPacks().length > 0;
+    var hasPacks = PACKS.length > 0;
+    if (Q.pack !== 'core' && Q.pack !== 'all' && !(/^p:/.test(Q.pack) && packById(Q.pack.slice(2)))) Q.pack = 'core';
     if (!hasPacks) Q.pack = 'core';
     var avail = bankFor(Q.pack).all().filter(function (q) { return (!Q.cats || Q.cats.indexOf(q.cat) >= 0) && (typeof Q.diff !== 'number' || q.diff === Q.diff); }).length;
     el.innerHTML =
@@ -269,7 +316,7 @@
         seg('count', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], Q.count, t('quick.count')) +
         seg('time', [[10, t('seconds', { n: 10 })], [15, t('seconds', { n: 15 })], [20, t('seconds', { n: 20 })], [30, t('seconds', { n: 30 })]], Q.time, t('quick.time')) +
         seg('jokers', [[1, t('on')], [0, t('off')]], Q.jokers ? 1 : 0, t('quick.jokers')) +
-        (hasPacks ? seg('pack', [['core', t('quick.packCore')], ['all', t('quick.packAll')]], Q.pack, t('quick.pack')) : '') +
+        (hasPacks ? selectField('quick-pack', t('quick.pack'), packOptions(true, false), Q.pack) : '') +
         '<p class="muted small">' + esc(t('quick.available', { n: avail })) + '</p>' +
         '<button type="button" class="btn primary big" id="quick-go" data-autofocus' + (avail ? '' : ' disabled') + '>' + esc(t('start')) + '</button>' +
       '</div>';
@@ -278,7 +325,7 @@
     bindSeg(el, 'count', function (v) { Q.count = v; saveProfile(); });
     bindSeg(el, 'time', function (v) { Q.time = v; saveProfile(); });
     bindSeg(el, 'jokers', function (v) { Q.jokers = Boolean(v); saveProfile(); });
-    bindSeg(el, 'pack', function (v) { Q.pack = v; saveProfile(); RENDER.quick({ noFocus: true }); });
+    var qp = $('quick-pack'); if (qp) qp.addEventListener('change', function () { Q.pack = qp.value; saveProfile(); RENDER.quick({ noFocus: true }); });
     $('quick-go').addEventListener('click', startQuick);
   };
 
@@ -466,11 +513,13 @@
   function showReveal(r) {
     var el = $('reveal'); var q = r.q;
     var head;
-    if (r.correct) head = '<div class="verdict ok">' + ART.icon('check', 22) + '<b>' + esc(t('play.correct')) + '</b><span class="pts">+' + esc(num(r.points)) + '</span></div>';
+    if (r.authorNote) head = '<div class="verdict">' + ART.icon('pen', 22) + '<b>' + esc(r.authorNote) + '</b></div>';
+    else if (r.correct) head = '<div class="verdict ok">' + ART.icon('check', 22) + '<b>' + esc(t('play.correct')) + '</b><span class="pts">+' + esc(num(r.points)) + '</span></div>';
     else head = '<div class="verdict bad">' + ART.icon(r.timeout ? 'time' : 'cross', 22) + '<b>' + esc(r.timeout ? t('play.timeUp') : t('play.wrong')) + '</b>' +
       (r.lifeLost ? '<span class="sub">' + ART.icon('heart', 14) + ' ' + esc(t('play.lifeLost')) + '</span>' : '') + (r.shield ? '<span class="sub">' + ART.icon('shield', 14) + ' ' + esc(t('play.shieldSaved')) + '</span>' : '') + '</div>' +
       '<p class="answer-was">' + esc(t('play.answerWas', { answer: q.choices[q.answer] })) + '</p>';
-    var parts = r.correct && r.speed ? '<p class="breakdown">' + esc(t('play.speedBonus', { n: r.speed })) + (r.mult > 1 ? ' · ×' + esc(num(r.mult)) : '') + '</p>' : '';
+    if (r.authorNote) head += '<p class="answer-was">' + esc(t('play.answerWas', { answer: q.choices[q.answer] })) + '</p>';
+    var parts = !r.authorNote && r.correct && r.speed ? '<p class="breakdown">' + esc(t('play.speedBonus', { n: r.speed })) + (r.mult > 1 ? ' · ×' + esc(num(r.mult)) : '') + '</p>' : '';
     var fact = q.fact ? '<div class="fact"><b>' + ART.icon('book', 16) + esc(t('play.didYouKnow')) + '</b><p>' + esc(q.fact) + '</p></div>' : '';
     var next = r.mpNote ? '<p class="muted small" id="next-in">' + esc(r.mpNote) + '</p>' : '<button type="button" class="btn primary" id="btn-next">' + esc(play.g && play.g.over ? t('continue') : t('next')) + '</button>';
     el.innerHTML = head + parts + fact + next;
@@ -676,10 +725,7 @@
         '<label class="field"><span class="field-label">' + esc(t('settings.volume')) + '</span><input type="range" id="set-vol" min="0" max="100" value="' + Math.round(P.prefs.volume * 100) + '"></label>' +
         seg('motion', [['system', t('settings.motionSystem')], ['on', t('on')], ['off', t('off')]], P.prefs.motion, t('settings.motion')) +
       '</div>' +
-      '<div class="card form"><h3>' + esc(t('settings.packs')) + '</h3><p class="muted small">' + esc(t('settings.packsHelp')) + '</p>' +
-        (packs.length ? '<ul class="packs">' + packs.map(function (p, i) { return '<li><b>' + esc(p.name) + '</b><span class="muted">' + esc(t('questionsN', { n: p.questions.length })) + '</span><button type="button" class="btn small ghost" data-rm="' + i + '">' + esc(t('settings.packRemove')) + '</button></li>'; }).join('') + '</ul>' : '<p class="muted small">' + esc(t('settings.noPacks')) + '</p>') +
-        '<label class="btn file-btn">' + ART.icon('upload', 18) + '<span>' + esc(t('settings.packUpload')) + '</span><input type="file" id="set-pack" accept="application/json,.json" hidden></label>' +
-      '</div>' +
+      '<div class="card form"><h3>' + esc(t('settings.packs')) + '</h3><p class="muted small">' + esc(t('settings.packsHelp')) + '</p><button type="button" class="btn file-btn" id="set-editor">' + ART.icon('pen', 18) + '<span>' + esc(t('mode.editor')) + '</span></button></div>' +
       '<div class="card form danger-zone"><button type="button" class="btn danger" id="set-reset">' + esc(t('settings.reset')) + '</button></div>';
     $('set-lang').addEventListener('change', function () { G.i18n.set($('set-lang').value); });
     var sv = $('set-name-save'); if (sv) sv.addEventListener('click', function () { var n = $('set-name').value.trim(); if (!n) return; G.player.setName(n).then(function () { toast(t('settings.nameSaved')); }).catch(function () {}); });
@@ -687,28 +733,195 @@
     $('set-vol').addEventListener('input', function () { P.prefs.volume = Number($('set-vol').value) / 100; A.setVolume(P.prefs.volume); saveProfile(); });
     $('set-vol').addEventListener('change', function () { A.play('correct', 0); });
     bindSeg(el, 'motion', function (v) { P.prefs.motion = v; applyMotion(); saveProfile(); });
-    el.querySelectorAll('[data-rm]').forEach(function (b) { b.addEventListener('click', function () { var list = userPacks(); list.splice(Number(b.dataset.rm), 1); G.storage.set('packs', list); rebuildFull(); RENDER.settings({ noFocus: true }); }); });
-    $('set-pack').addEventListener('change', onPackFile);
+    $('set-editor').addEventListener('click', function () { A.play('tap'); ed.view = 'list'; show('editor'); });
     $('set-reset').addEventListener('click', function () { confirmBox(t('settings.resetConfirm'), function () { var prefs = P.prefs; P = defaultProfile(); P.prefs = prefs; saveProfile(true); toast(t('settings.resetDone')); show('home'); }); });
   };
-  function onPackFile(e) {
-    var f = e.target.files && e.target.files[0]; if (!f) return;
-    if (f.size > E.LIMITS.packBytes) return toast(t('settings.packTooBig'), 'bad');
-    f.text().then(function (txt) {
-      var json; try { json = JSON.parse(txt); } catch (err) { return toast(t('settings.packInvalid', { reason: 'JSON' }), 'bad'); }
-      var res = E.validatePack(json, { lang: G.i18n.lang });
-      if (!res.questions.length) return toast(t('settings.packInvalid', { reason: res.errors[0] || '?' }), 'bad');
-      // Paket soruları temel paketle çakışmasın diye kimliğin başına paket adı eklenir
-      var prefix = 'u-' + res.pack.id + '-';
-      var qs = res.questions.map(function (q) { return Object.assign({}, q, { id: (prefix + q.id).slice(0, 60) }); });
-      var list = userPacks().filter(function (p) { return p.id !== res.pack.id; });
-      list.push({ id: res.pack.id, name: res.pack.name, questions: qs });
-      if (JSON.stringify(list).length > 900000) return toast(t('settings.packTooBig'), 'bad');
-      G.storage.set('packs', list); rebuildFull();
-      toast(t('settings.packAdded', { name: res.pack.name, n: qs.length }));
-      if (res.errors.length) toast(t('settings.packErrors', { n: res.errors.length, first: res.errors[0] }), 'bad');
-      RENDER.settings({ noFocus: true });
+  // ================================================================= SORU DÜZENLEYİCİ
+  /*
+   * Oyuncular kendi soru paketlerini burada hazırlar: paket oluştur, soru ekle/düzenle/sil, JSON olarak dışa ve içe aktar.
+   * Paketler hızlı oyunda, kurdukları odalarda ve "Herkes soru getirsin" odalarında kullanılır.
+   */
+  var ed = { view: 'list', packId: null, qi: -1, draft: null, errors: [], from: 'list' };
+  function newId() { return Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36); }
+  function slugify(name) {
+    var map = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+    var base = String(name || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, function (c) { return map[c]; }).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 28);
+    return (base || 'paket') + '-' + Math.floor(Math.random() * 46656).toString(36);
+  }
+  function edBack() {
+    if (ed.view === 'form') { ed.view = 'pack'; ed.draft = null; return RENDER.editor(); }
+    if (ed.view === 'io' && ed.from === 'pack' && packById(ed.packId)) { ed.view = 'pack'; return RENDER.editor(); }
+    if (ed.view !== 'list') { ed.view = 'list'; return RENDER.editor(); }
+    if (G.rooms.inRoom) return show('room');
+    show('home');
+  }
+  function edGo(view, extra) {
+    A.play('tap'); Object.assign(ed, extra || {}, { view: view }); RENDER.editor(); window.scrollTo({ top: 0, behavior: 'auto' });
+    var f = $('s-editor').querySelector('[data-autofocus]'); if (f) f.focus({ preventScroll: true });
+  }
+  RENDER.editor = function () {
+    var el = $('s-editor');
+    if ((ed.view === 'pack' || ed.view === 'form') && !packById(ed.packId)) ed.view = 'list';
+    if (ed.view === 'pack') return edPack(el);
+    if (ed.view === 'form') return edForm(el);
+    if (ed.view === 'io') return edIO(el);
+    return edList(el);
+  };
+  function langTag(l) { return l ? '<span class="tag">' + esc(G.i18n.name(l)) + '</span>' : ''; }
+  function edList(el) {
+    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('editor.title')) + '</h2></div>' +
+      '<p class="muted">' + esc(t('editor.intro')) + '</p>' +
+      '<div class="row-btns left"><button type="button" class="btn primary" id="ed-new" data-autofocus>' + ART.icon('pen', 18) + esc(t('editor.newPack')) + '</button>' +
+      '<button type="button" class="btn ghost" id="ed-import">' + ART.icon('upload', 18) + esc(t('editor.import')) + '</button></div>' +
+      (PACKS.length ? '<div class="pack-grid">' + PACKS.map(function (p) {
+        var cats = {}; p.questions.forEach(function (q) { cats[q.cat] = 1; });
+        return '<div class="card pack-card"><div class="pc-head"><b>' + esc(p.name) + '</b>' + langTag(p.lang) + '</div>' +
+          '<p class="muted small">' + esc(t('questionsN', { n: p.questions.length })) + '</p>' +
+          '<div class="sp-cats">' + Object.keys(cats).slice(0, 8).map(function (c) { return '<span class="mini-cat" style="--cc:' + ART.catColor(c) + '">' + ART.catIcon(c, 16) + '</span>'; }).join('') + '</div>' +
+          '<div class="row-btns left"><button type="button" class="btn small" data-edit="' + esc(p.id) + '">' + esc(t('editor.edit')) + '</button>' +
+          (p.questions.length ? '<button type="button" class="btn small primary" data-play="' + esc(p.id) + '">' + esc(t('editor.play')) + '</button>' : '') + '</div></div>';
+      }).join('') + '</div>' : '<div class="card empty"><p>' + esc(t('editor.empty')) + '</p></div>');
+    $('ed-new').addEventListener('click', function () {
+      if (PACKS.length >= MAX_PACKS) return toast(t('editor.tooManyPacks'), 'bad');
+      var name = t('editor.defaultName', { n: PACKS.length + 1 });
+      var p = { id: slugify(name), name: name, lang: QLANGS.indexOf(G.i18n.lang) >= 0 ? G.i18n.lang : '', questions: [], updated: Date.now() };
+      PACKS.push(p); savePacks();
+      edGo('pack', { packId: p.id });
     });
+    $('ed-import').addEventListener('click', function () { edGo('io', { packId: null, from: 'list' }); });
+    el.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { edGo('pack', { packId: b.dataset.edit }); }); });
+    el.querySelectorAll('[data-play]').forEach(function (b) { b.addEventListener('click', function () { playPack(b.dataset.play); }); });
+  }
+  function playPack(id) {
+    var Q = P.prefs.quick; Q.pack = 'p:' + id; Q.cats = null; Q.diff = 'mixed'; saveProfile();
+    startQuick();
+  }
+  function edPack(el) {
+    var p = packById(ed.packId);
+    el.innerHTML = '<div class="sec-head"><h2>' + esc(p.name) + '</h2><span class="pill">' + esc(t('questionsN', { n: p.questions.length })) + '</span></div>' +
+      '<div class="card form">' +
+        '<label class="field"><span class="field-label">' + esc(t('editor.packName')) + '</span><input id="ed-name" maxlength="60" value="' + esc(p.name) + '"></label>' +
+        selectField('ed-lang', t('editor.packLang'), [['tr', G.i18n.name('tr')], ['en', G.i18n.name('en')], ['', t('editor.langOther')]], p.lang) +
+      '</div>' +
+      '<div class="row-btns left"><button type="button" class="btn primary" id="ed-add" data-autofocus>' + ART.icon('pen', 18) + esc(t('editor.addQuestion')) + '</button>' +
+        (p.questions.length ? '<button type="button" class="btn" id="ed-play">' + esc(t('editor.play')) + '</button>' : '') +
+        '<button type="button" class="btn ghost" id="ed-export">' + ART.icon('share', 18) + esc(t('editor.export')) + '</button></div>' +
+      (p.questions.length ? '<ol class="qlist">' + p.questions.map(function (q, i) {
+        return '<li style="--cc:' + ART.catColor(q.cat) + '"><span class="ql-ic">' + ART.catIcon(q.cat, 18) + '</span><div class="ql-body"><b>' + esc(q.q) + '</b><small>' + ART.icon('check', 14) + esc(q.choices[q.answer]) + ' · ' + esc(diffName(q.diff)) + '</small></div>' +
+          '<div class="ql-act"><button type="button" class="icon-btn" data-q="' + i + '" aria-label="' + esc(t('editor.edit')) + '">' + ART.icon('pen', 18) + '</button><button type="button" class="icon-btn" data-del="' + i + '" aria-label="' + esc(t('editor.delete')) + '">' + ART.icon('close', 18) + '</button></div></li>';
+      }).join('') + '</ol>' : '<div class="card empty"><p>' + esc(t('editor.noQuestions')) + '</p></div>') +
+      '<div class="card form danger-zone"><button type="button" class="btn danger" id="ed-del-pack">' + esc(t('editor.deletePack')) + '</button></div>';
+    $('ed-name').addEventListener('change', function () { var v = $('ed-name').value.replace(/\s+/g, ' ').trim().slice(0, 60); if (v) { p.name = v; p.updated = Date.now(); savePacks(); RENDER.editor(); } });
+    $('ed-lang').addEventListener('change', function () { p.lang = $('ed-lang').value; p.updated = Date.now(); savePacks(); });
+    $('ed-add').addEventListener('click', function () {
+      if (p.questions.length >= MAX_PER_PACK) return toast(t('editor.packFull', { n: MAX_PER_PACK }), 'bad');
+      edGo('form', { qi: -1, draft: { q: '', choices: ['', '', '', ''], answer: 0, cat: (p.questions[p.questions.length - 1] || {}).cat || 'mixed', diff: 2, fact: '' }, errors: [] });
+    });
+    var pl = $('ed-play'); if (pl) pl.addEventListener('click', function () { playPack(p.id); });
+    $('ed-export').addEventListener('click', function () { edGo('io', { from: 'pack' }); });
+    el.querySelectorAll('[data-q]').forEach(function (b) { b.addEventListener('click', function () { var q = p.questions[Number(b.dataset.q)]; edGo('form', { qi: Number(b.dataset.q), draft: { q: q.q, choices: q.choices.slice(), answer: q.answer, cat: q.cat, diff: q.diff, fact: q.fact || '' }, errors: [] }); }); });
+    el.querySelectorAll('[data-del]').forEach(function (b) { b.addEventListener('click', function () { var i = Number(b.dataset.del); confirmBox(t('editor.deleteConfirm'), function () { p.questions.splice(i, 1); p.updated = Date.now(); savePacks(); RENDER.editor(); }); }); });
+    $('ed-del-pack').addEventListener('click', function () { confirmBox(t('editor.deletePackConfirm', { name: p.name }), function () { PACKS = PACKS.filter(function (x) { return x !== p; }); savePacks(); ed.view = 'list'; RENDER.editor(); }); });
+  }
+  function edForm(el) {
+    var p = packById(ed.packId); var d = ed.draft;
+    var cats = E.CATEGORIES.concat(['mixed']);
+    if (cats.indexOf(d.cat) < 0) cats.push(d.cat);
+    el.innerHTML = '<div class="sec-head"><h2>' + esc(t(ed.qi < 0 ? 'editor.addQuestion' : 'editor.editQuestion')) + '</h2><span class="pill">' + esc(p.name) + '</span></div>' +
+      '<form class="card form" id="ed-form" novalidate>' +
+        '<label class="field"><span class="field-label">' + esc(t('editor.question')) + '</span><textarea id="f-q" rows="3" maxlength="300" data-autofocus placeholder="' + esc(t('editor.questionPh')) + '">' + esc(d.q) + '</textarea></label>' +
+        '<div class="field"><span class="field-label">' + esc(t('editor.choices')) + '</span><p class="muted small">' + esc(t('editor.choicesHelp')) + '</p>' +
+          [0, 1, 2, 3].map(function (i) {
+            return '<div class="choice-row' + (d.answer === i ? ' right' : '') + '"><label class="radio"><input type="radio" name="f-ans" id="f-ans' + i + '" value="' + i + '"' + (d.answer === i ? ' checked' : '') + '><span>' + 'ABCD'[i] + '</span></label>' +
+              '<input id="f-c' + i + '" maxlength="120" value="' + esc(d.choices[i] || '') + '" placeholder="' + esc(t(i === 0 ? 'editor.choicePhRight' : 'editor.choicePh', { n: i + 1 })) + '" aria-label="' + esc(t('editor.choice', { n: 'ABCD'[i] })) + '"></div>';
+          }).join('') + '</div>' +
+        selectField('f-cat', t('editor.category'), cats.map(function (c) { return [c, catName(c)]; }), d.cat) +
+        seg('f-diff', [[1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')]], d.diff, t('diff.label')) +
+        '<label class="field"><span class="field-label">' + esc(t('editor.fact')) + '</span><textarea id="f-fact" rows="2" maxlength="400" placeholder="' + esc(t('editor.factPh')) + '">' + esc(d.fact || '') + '</textarea></label>' +
+        '<p class="form-err" id="f-err" role="alert"' + (ed.errors.length ? '' : ' hidden') + '>' + esc(ed.errors.join(' ')) + '</p>' +
+        '<div class="row-btns left"><button type="submit" class="btn primary">' + esc(t('editor.save')) + '</button>' +
+          (ed.qi < 0 ? '<button type="button" class="btn" id="f-save-new">' + esc(t('editor.saveAndNew')) + '</button>' : '') +
+          '<button type="button" class="btn ghost" id="f-cancel">' + esc(t('editor.cancel')) + '</button></div>' +
+      '</form>';
+    var read = function () {
+      d.q = $('f-q').value; d.choices = [0, 1, 2, 3].map(function (i) { return $('f-c' + i).value; });
+      var r = el.querySelector('input[name="f-ans"]:checked'); d.answer = r ? Number(r.value) : d.answer;
+      d.cat = $('f-cat').value; d.fact = $('f-fact').value;
+    };
+    $('ed-form').addEventListener('input', read);
+    el.querySelectorAll('input[name="f-ans"]').forEach(function (r) { r.addEventListener('change', function () { read(); el.querySelectorAll('.choice-row').forEach(function (row, i) { row.classList.toggle('right', i === d.answer); }); }); });
+    bindSeg(el, 'f-diff', function (v) { d.diff = v; });
+    var save = function (again) {
+      read();
+      var errs = [];
+      var clean = function (x) { return String(x || '').replace(/\s+/g, ' ').trim(); };
+      var ch = d.choices.map(clean);
+      if (clean(d.q).length < 3) errs.push(t('editor.errQuestion'));
+      if (ch.some(function (c) { return !c; })) errs.push(t('editor.errChoices'));
+      else if (new Set(ch.map(function (c) { return c.toLocaleLowerCase(); })).size !== 4) errs.push(t('editor.errDuplicate'));
+      if (!errs.length) {
+        var old = ed.qi >= 0 ? p.questions[ed.qi] : null;
+        var res = E.validatePack({ pack: p.id, questions: [{ id: old ? old.id : newId(), cat: d.cat, diff: d.diff, q: d.q, choices: ch, answer: d.answer, fact: d.fact }] });
+        if (!res.questions.length) errs.push(res.errors[0] || t('editor.errQuestion'));
+        else {
+          var q = stripPack(res.questions[0]);
+          var backup = p.questions.slice();
+          if (old) p.questions[ed.qi] = q; else p.questions.push(q);
+          p.updated = Date.now();
+          if (!savePacks()) { p.questions = backup; return; }
+          A.play('correct', 0); toast(t('editor.saved'));
+          if (again && p.questions.length < MAX_PER_PACK) { ed.qi = -1; ed.draft = { q: '', choices: ['', '', '', ''], answer: 0, cat: d.cat, diff: d.diff, fact: '' }; ed.errors = []; RENDER.editor(); $('f-q').focus(); }
+          else { ed.view = 'pack'; ed.draft = null; RENDER.editor(); }
+          return;
+        }
+      }
+      ed.errors = errs; var fe = $('f-err'); fe.textContent = errs.join(' '); fe.hidden = false; A.play('wrong'); FX.shake($('ed-form'));
+    };
+    $('ed-form').addEventListener('submit', function (e) { e.preventDefault(); save(false); });
+    var sn = $('f-save-new'); if (sn) sn.addEventListener('click', function () { save(true); });
+    $('f-cancel').addEventListener('click', function () { edBack(); });
+  }
+  function packExport(p) {
+    return JSON.stringify({ format: 1, pack: p.id, name: p.name, lang: p.lang || undefined, questions: p.questions.map(function (q) { var o = { id: q.id, cat: q.cat, diff: q.diff, q: q.q, choices: q.choices, answer: q.answer }; if (q.fact) o.fact = q.fact; return o; }) }, null, 2);
+  }
+  function edIO(el) {
+    var p = ed.from === 'pack' ? packById(ed.packId) : null;
+    el.innerHTML = '<div class="sec-head"><h2>' + esc(t(p ? 'editor.export' : 'editor.import')) + '</h2>' + (p ? '<span class="pill">' + esc(p.name) + '</span>' : '') + '</div>' +
+      (p ? '<div class="card form"><p class="muted small">' + esc(t('editor.exportHelp')) + '</p><textarea id="io-out" rows="8" readonly>' + esc(packExport(p)) + '</textarea>' +
+        '<div class="row-btns left"><button type="button" class="btn primary" id="io-copy" data-autofocus>' + esc(t('editor.copy')) + '</button></div></div>' : '') +
+      '<div class="card form"><h3>' + esc(t('editor.import')) + '</h3><p class="muted small">' + esc(t('editor.importHelp')) + '</p>' +
+        '<textarea id="io-in" rows="6" placeholder="' + esc(t('editor.pastePh')) + '"></textarea>' +
+        '<div class="row-btns left"><button type="button" class="btn' + (p ? '' : ' primary') + '" id="io-go">' + esc(t('editor.importGo')) + '</button>' +
+        '<label class="btn ghost file-btn">' + ART.icon('upload', 18) + '<span>' + esc(t('settings.packUpload')) + '</span><input type="file" id="io-file" accept="application/json,.json" hidden></label></div></div>';
+    var cp = $('io-copy');
+    if (cp) cp.addEventListener('click', function () {
+      var ta = $('io-out');
+      var fallback = function () { try { ta.focus(); ta.select(); } catch (e) { /* */ } toast(t('editor.copyManual')); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { toast(t('editor.copied')); }, fallback); else fallback();
+    });
+    $('io-go').addEventListener('click', function () { importPackText($('io-in').value); });
+    $('io-file').addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0]; if (!f) return;
+      if (f.size > E.LIMITS.packBytes) return toast(t('settings.packTooBig'), 'bad');
+      f.text().then(importPackText);
+    });
+  }
+  /** JSON metninden paket ekler; aynı kimlikli paket varsa yerine geçer. */
+  function importPackText(txt) {
+    var json; try { json = JSON.parse(String(txt || '')); } catch (err) { return toast(t('settings.packInvalid', { reason: 'JSON' }), 'bad'); }
+    if (Array.isArray(json)) json = { questions: json };
+    var res = E.validatePack(json, { lang: G.i18n.lang });
+    if (!res.questions.length) return toast(t('settings.packInvalid', { reason: res.errors[0] || '?' }), 'bad');
+    var id = res.pack.id === 'custom' || res.pack.id === 'core' || res.pack.id === 'room' ? slugify(res.pack.name) : res.pack.id;
+    var existing = packById(id);
+    if (!existing && PACKS.length >= MAX_PACKS) return toast(t('editor.tooManyPacks'), 'bad');
+    var pack = { id: id, name: res.pack.name === 'custom' ? t('editor.defaultName', { n: PACKS.length + 1 }) : res.pack.name, lang: ['tr', 'en'].indexOf(json.lang) >= 0 ? json.lang : '', questions: res.questions.slice(0, MAX_PER_PACK).map(stripPack), updated: Date.now() };
+    var before = PACKS.slice();
+    PACKS = PACKS.filter(function (p) { return p.id !== id; }).concat([pack]);
+    if (!savePacks()) { PACKS = before; rebuildFull(); return; }
+    toast(t('settings.packAdded', { name: pack.name, n: pack.questions.length }));
+    if (res.errors.length) toast(t('settings.packErrors', { n: res.errors.length, first: res.errors[0] }), 'bad');
+    edGo('pack', { packId: id });
   }
 
   // ================================================================= ÇOK OYUNCULU
@@ -722,8 +935,24 @@
   function activePlayers() { return G.rooms.players.filter(function (p) { return !p.spectator; }); }
   function connectedIds() { return activePlayers().filter(function (p) { return p.connected !== false; }).map(function (p) { return p.id; }); }
   function playerById(id) { return G.rooms.players.filter(function (p) { return p.id === id; })[0] || null; }
-  function hostBank(m) { return m && m.settings.pack === 'all' ? fullBank : coreBank; }
-  function qOf(m, id) { return (m && m.extra && m.extra[id]) || fullBank.get(id) || null; }
+  function hostBank(m) { return bankFor(m && m.settings.pack); }
+  /*
+   * Temel paketin dışındaki sorular (host'un paketi ya da oyuncuların kattıkları) odada 'qs' ve 'qs.0', 'qs.1'… anahtarlarında taşınır:
+   * tek mesaj 16 KB ile sınırlı olduğu için parça parça. Host kendi kopyasını mp.items'ta da tutar.
+   */
+  function qOf(m, id) {
+    if (!m || !id) return null;
+    if (mp.items && mp.items.round === m.round && mp.items.seed === m.seed && mp.items.map[id]) return Object.assign({ id: id }, mp.items.map[id]);
+    var st = G.rooms.state; var meta = st.qs;
+    if (meta && meta.round === m.round && meta.seed === m.seed) for (var i = 0; i < meta.n; i++) { var ch = st['qs.' + i]; if (ch && ch[id]) return Object.assign({ id: id }, ch[id]); }
+    return coreBank.get(id) || fullBank.get(id) || null;
+  }
+  function contributions() {
+    var out = {}; var st = G.rooms.state;
+    activePlayers().forEach(function (p) { var list = st['players.' + p.id + '.qs']; if (Array.isArray(list) && list.length) out[p.id] = list; });
+    return out;
+  }
+  function contributionCount() { var c = contributions(); return Object.keys(c).reduce(function (n, k) { return n + Math.min(c[k].length, E.ROOM_LIMITS.perPlayer); }, 0); }
 
   function hostSet(m) { mp.m = m; G.rooms.setState('match', m).catch(function () {}); }
   function hostSchedule(m) {
@@ -738,10 +967,28 @@
   function hostStart() {
     var m = hostCurrent(); if (!G.rooms.isHost || !m) return;
     var seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    var bank = hostBank(m);
-    var s = E.startMatch(m, bank, activePlayers(), seed, avoidMap());
-    var extra = {}; s.qids.forEach(function (id) { if (!coreBank.has(id)) { var q = bank.get(id); if (q) extra[id] = q; } });
-    s.extra = Object.keys(extra).length ? extra : null;
+    var src = m.settings.pack; var s; var items = {};
+    if (src === 'players') {
+      var c = contributions();
+      var pre = E.collectContributions(c, seed, m.settings.count);
+      if (pre.qids.length < 3) return toast(t('room.contribNeed'), 'bad');
+      s = E.startMatch(m, coreBank, activePlayers(), seed, null, pre);
+      items = pre.items;
+      // Kullanılan sorular odadan kalkar (oda durumu 64 KB ile sınırlı); oyuncular sonraki maç için yeniden katar
+      Object.keys(c).forEach(function (pid) { G.rooms.setState('players.' + pid + '.qs', null).catch(function () {}); });
+    } else {
+      if (/^p:/.test(src) && !packBank(src.slice(2)).size) return toast(t('room.packMissing'), 'bad');
+      var bank = hostBank(m);
+      s = E.startMatch(m, bank, activePlayers(), seed, avoidMap());
+      s.qids.forEach(function (id) { if (!coreBank.has(id)) { var q = bank.get(id); if (q) items[id] = E.roomQuestion(q); } });
+    }
+    if (!s.qids.length) return toast(t('room.packMissing'), 'bad');
+    mp.items = { round: s.round, seed: s.seed, map: items };
+    var chunks = E.chunkItems(items);
+    var oldN = (G.rooms.state.qs && G.rooms.state.qs.n) || 0;
+    chunks.forEach(function (ch, i) { G.rooms.setState('qs.' + i, ch).catch(function () {}); });
+    for (var k = chunks.length; k < oldN; k++) G.rooms.setState('qs.' + k, null).catch(function () {});
+    G.rooms.setState('qs', { round: s.round, seed: s.seed, n: chunks.length }).catch(function () {});
     G.rooms.setProps({ started: true }).catch(function () {});
     hostSet(s); hostSchedule(s);
   }
@@ -759,12 +1006,8 @@
     if (m.phase !== 'lobby' && m.phase !== 'final') { var synced = E.syncSeats(m, activePlayers()); if (JSON.stringify(synced.seats) !== JSON.stringify(m.seats)) hostSet(synced); }
   }
 
-  /** Sitede sitenin lobisi açılır; tek başına kipte (yerelde geliştirirken) aynı tarayıcının sekmeleri arasında bir deneme odası kurulur. */
-  function openOnline() {
-    var fail = function () { toast(t('room.lobbyFail'), 'bad'); };
-    if (G.env === 'hub') return G.rooms.openLobby().catch(fail);
-    G.rooms.create({}).then(onRoomJoined).catch(fail);
-  }
+  /** Sitede sitenin lobisi açılır; tek başına kipte (yerelde) aynı tarayıcının sekmeleri arasında bir deneme odası kurulur. Odaya giriş 'room' olayıyla gelir. */
+  function openOnline() { G.rooms.openLobby().catch(function () { toast(t('room.lobbyFail'), 'bad'); }); }
   function onRoomJoined() {
     endPlay(); mp.lastKey = ''; mp.m = null;
     A.play('join');
@@ -774,7 +1017,11 @@
     var m = mpMatch(); if (m) onMatch(m); else show('room');
   }
   G.on('room', onRoomJoined);
-  G.on('state', function (e) { if (e.key === 'match' && e.value) { if (!G.rooms.isHost) mp.m = null; onMatch(e.value); } });
+  G.on('state', function (e) {
+    if (e.key === 'match' && e.value) { if (!G.rooms.isHost) mp.m = null; onMatch(e.value); return; }
+    if (/^qs(\.|$)/.test(e.key) && mp.waitingQs) { var m = mpMatch(); if (m) { mp.lastKey = ''; onMatch(m); } return; }
+    if (/^players\./.test(e.key) && screen === 'room') RENDER.room({ noFocus: true });
+  });
   G.on('message', function (msg) {
     if (!G.rooms.isHost || !msg.data) return;
     if (msg.data.t === 'ans') hostHandleAnswer(msg.from, msg.data);
@@ -828,30 +1075,51 @@
     if (m.phase === 'final') { if (phaseChanged || screen !== 'podium') mpFinal(m); }
   }
 
+  function srcLabel(s) {
+    if (s.pack === 'players') return t('room.srcPlayers');
+    if (s.pack === 'all') return t('quick.packAll');
+    if (/^p:/.test(s.pack)) return t('room.srcHostPack', { name: s.packName || '?' });
+    return t('quick.packCore');
+  }
   RENDER.room = function () {
     var el = $('s-room'); var m = mpMatch() || E.newMatch(E.defaultMatchSettings(), 0);
     var s = m.settings; var host = G.rooms.isHost; var players = G.rooms.players;
     var max = (G.rooms.info && G.rooms.info.maxPlayers) || E.MP.maxPlayers;
-    var can = activePlayers().length >= 2;
+    var playersMode = s.pack === 'players';
+    var st = G.rooms.state; var mine = st['players.' + G.rooms.me + '.qs'];
+    var total = contributionCount();
+    var can = activePlayers().length >= 2 && (!playersMode || total >= 3);
+    var srcOptions = packOptions(true, true);
+    if (host && srcOptions.every(function (o) { return o[0] !== s.pack; })) srcOptions.unshift([s.pack, srcLabel(s)]);
+    var myPacks = PACKS.filter(function (p) { return p.questions.length; });
     el.innerHTML = '<div class="sec-head"><h2>' + esc(t('room.title')) + '</h2>' + (G.rooms.code ? '<span class="pill code">' + esc(t('room.code', { code: G.rooms.code })) + '</span>' : '') + '</div>' +
-      '<p class="muted small">' + esc(t('room.invite')) + ' ' + esc(t('room.mixedLang')) + '</p>' +
+      '<p class="muted small">' + esc(t('room.invite')) + ' ' + esc(t(playersMode || /^p:/.test(s.pack) ? 'room.ownLang' : 'room.mixedLang')) + '</p>' +
       '<div class="room-grid">' +
         '<div class="card"><h3>' + esc(t('room.players', { n: players.length, max: max })) + '</h3><ul class="plist">' + players.map(function (p) {
-          return '<li class="' + (p.connected === false ? 'off' : '') + '"><img src="' + esc(avatarOf(p)) + '" alt="" width="40" height="40"><span class="nm">' + esc(p.name || '?') + (p.id === G.rooms.me ? ' <em>(' + esc(t('board.you')) + ')</em>' : '') + '</span>' + (p.id === G.rooms.hostId ? '<span class="host-tag" title="' + esc(t('room.host')) + '">' + ART.icon('crown', 18) + '</span>' : '') + '</li>';
+          var c = st['players.' + p.id + '.qs'];
+          return '<li class="' + (p.connected === false ? 'off' : '') + '"><img src="' + esc(avatarOf(p)) + '" alt="" width="40" height="40"><span class="nm">' + esc(p.name || '?') + (p.id === G.rooms.me ? ' <em>(' + esc(t('board.you')) + ')</em>' : '') + '</span>' +
+            (playersMode ? '<span class="tag' + (Array.isArray(c) && c.length ? ' accent' : '') + '">' + ART.icon('pen', 13) + ' ' + (Array.isArray(c) ? Math.min(c.length, E.ROOM_LIMITS.perPlayer) : 0) + '</span>' : '') +
+            (p.id === G.rooms.hostId ? '<span class="host-tag" title="' + esc(t('room.host')) + '">' + ART.icon('crown', 18) + '</span>' : '') + '</li>';
         }).join('') + '</ul></div>' +
         '<div class="card form"><h3>' + esc(t('room.settings')) + '</h3>' + (host ? '' : '<p class="muted small">' + esc(t('room.hostOnly')) + '</p>') +
-          '<div class="field"><span class="field-label">' + esc(t('quick.categories')) + '</span>' + catChips(s.cats, !host) + '</div>' +
-          (host ? seg('m-diff', [['mixed', t('diff.mixed')], [1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')], ['ramp', t('diff.ramp')]], s.diff, t('diff.label')) +
+          (host ? selectField('m-src', t('room.source'), srcOptions, s.pack) : '<p class="summary">' + esc(srcLabel(s)) + '</p>') +
+          (s.pack === 'core' || s.pack === 'all' ? '<div class="field"><span class="field-label">' + esc(t('quick.categories')) + '</span>' + catChips(s.cats, !host) + '</div>' : '') +
+          (host ? (playersMode ? '' : seg('m-diff', [['mixed', t('diff.mixed')], [1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')], ['ramp', t('diff.ramp')]], s.diff, t('diff.label'))) +
             seg('m-count', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], s.count, t('quick.count')) +
             seg('m-time', [[10, t('seconds', { n: 10 })], [15, t('seconds', { n: 15 })], [20, t('seconds', { n: 20 })], [30, t('seconds', { n: 30 })]], s.timeSec, t('quick.time')) +
-            seg('m-jokers', [[1, t('on')], [0, t('off')]], s.jokers ? 1 : 0, t('quick.jokers')) +
-            (userPacks().length ? seg('m-pack', [['core', t('quick.packCore')], ['all', t('quick.packAll')]], s.pack || 'core', t('quick.pack')) : '')
-          : '<p class="summary">' + esc(diffName(s.diff)) + ' · ' + esc(t('questionsN', { n: s.count })) + ' · ' + esc(t('seconds', { n: s.timeSec })) + ' · ' + esc(t('quick.jokers')) + ': ' + esc(t(s.jokers ? 'on' : 'off')) + '</p>') +
+            seg('m-jokers', [[1, t('on')], [0, t('off')]], s.jokers ? 1 : 0, t('quick.jokers'))
+          : '<p class="summary">' + (playersMode ? '' : esc(diffName(s.diff)) + ' · ') + esc(t('questionsN', { n: s.count })) + ' · ' + esc(t('seconds', { n: s.timeSec })) + ' · ' + esc(t('quick.jokers')) + ': ' + esc(t(s.jokers ? 'on' : 'off')) + '</p>') +
         '</div>' +
       '</div>' +
+      (playersMode ? '<div class="card form contrib"><h3>' + ART.icon('pen', 18) + esc(t('room.contribTitle')) + '</h3><p class="muted small">' + esc(t('room.contribHelp', { n: E.ROOM_LIMITS.perPlayer })) + '</p>' +
+        (Array.isArray(mine) && mine.length ? '<p class="contrib-done">' + ART.icon('check', 18) + esc(t('room.contribDone', { n: mine.length })) + '</p><div class="row-btns left"><button type="button" class="btn ghost small" id="c-undo">' + esc(t('room.contribUndo')) + '</button></div>'
+          : myPacks.length ? '<div class="inline">' + '<select id="c-pack" aria-label="' + esc(t('quick.pack')) + '">' + myPacks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name + ' (' + p.questions.length + ')') + '</option>'; }).join('') + '</select><button type="button" class="btn primary" id="c-add">' + esc(t('room.contribAdd')) + '</button></div>'
+          : '<p class="muted">' + esc(t('room.contribNoPack')) + '</p>') +
+        '<div class="row-btns left"><button type="button" class="btn ghost small" id="c-editor">' + ART.icon('pen', 16) + esc(t('mode.editor')) + '</button></div>' +
+        '<p class="muted small">' + esc(t('room.contribTotal', { n: total })) + '</p></div>' : '') +
       '<div class="row-btns">' + (host ? '<button type="button" class="btn primary big" id="room-start"' + (can ? ' data-autofocus' : ' disabled') + '>' + esc(t('room.start')) + '</button>' : '<p class="muted waiting">' + esc(t('room.waitingHost')) + '</p>') +
         '<button type="button" class="btn ghost" id="room-leave">' + esc(t('room.leave')) + '</button></div>' +
-      (host && !can ? '<p class="muted small center">' + esc(t('room.needPlayers')) + '</p>' : '');
+      (host && activePlayers().length < 2 ? '<p class="muted small center">' + esc(t('room.needPlayers')) + '</p>' : host && playersMode && total < 3 ? '<p class="muted small center">' + esc(t('room.contribNeed')) + '</p>' : '');
     if (host) {
       var upd = function (patch) { var cur = hostCurrent(); if (!cur || cur.phase !== 'lobby') return; var ns = E.sanitizeSettings(Object.assign({}, cur.settings, patch)); P.prefs.room = ns; saveProfile(); hostSet(Object.assign({}, cur, { settings: ns })); };
       bindChips(el, function () { return (hostCurrent() || m).settings.cats; }, function (v) { upd({ cats: v }); });
@@ -859,31 +1127,47 @@
       bindSeg(el, 'm-count', function (v) { upd({ count: v }); });
       bindSeg(el, 'm-time', function (v) { upd({ timeSec: v }); });
       bindSeg(el, 'm-jokers', function (v) { upd({ jokers: Boolean(v) }); });
-      bindSeg(el, 'm-pack', function (v) { upd({ pack: v }); });
+      $('m-src').addEventListener('change', function () { var v = $('m-src').value; var pk = /^p:/.test(v) ? packById(v.slice(2)) : null; A.play('tap'); upd({ pack: v, packName: pk ? pk.name : '' }); });
       $('room-start').addEventListener('click', function () { A.play('go'); hostStart(); });
     }
+    var add = $('c-add');
+    if (add) add.addEventListener('click', function () {
+      var pk = packById($('c-pack').value); if (!pk) return;
+      var list = E.contribution(pk.questions, Date.now());
+      if (!list.length) return toast(t('room.contribNoPack'), 'bad');
+      A.play('joker');
+      G.rooms.setMyState('qs', list).then(function () { if (screen === 'room') RENDER.room({ noFocus: true }); }).catch(function () { toast(t('room.contribFail'), 'bad'); });
+    });
+    var undo = $('c-undo'); if (undo) undo.addEventListener('click', function () { A.play('tap'); G.rooms.setMyState('qs', null).catch(function () {}); });
+    var ce = $('c-editor'); if (ce) ce.addEventListener('click', function () { A.play('tap'); ed.view = 'list'; show('editor'); });
     $('room-leave').addEventListener('click', function () { A.play('tap'); leaveRoom(); });
   };
 
   function mpQuestion(m, silent) {
     timerStop(); clearTimeout(play && play.nextT);
     var q = qOf(m, m.qids[m.idx]);
-    if (!q) { console.warn('[Bilgi Yarışı] soru bulunamadı', m.qids[m.idx]); return false; }
-    play = { kind: 'mp', m: m, q: q, order: E.choiceOrder(m.seed, q.id), locked: true, answered: false, mpJoker: null, fiftyUsedNow: false, qStart: 0, nextT: 0 };
+    if (!q) { mp.waitingQs = true; return false; } // sorular odadan henüz gelmedi; 'qs' gelince yeniden denenir
+    mp.waitingQs = false;
+    var author = E.authorOf(m);
+    play = { kind: 'mp', m: m, q: q, order: E.choiceOrder(m.seed, q.id), locked: true, answered: false, mpJoker: null, fiftyUsedNow: false, qStart: 0, nextT: 0, isAuthor: author === G.rooms.me };
     if (screen !== 'play') { $('hud-score').dataset.v = (mpSeat() || {}).score || 0; show('play'); }
     $('live').hidden = false; $('keys-hint').hidden = true;
     renderQuestion(q, play.order, {});
+    var by = $('q-by'); var ap = author ? playerById(author) || { name: (m.seats[author] || {}).name } : null;
+    by.hidden = !ap; if (ap) by.innerHTML = ART.icon('pen', 14) + '<span>' + esc(t('room.askedBy', { name: ap.name || '?' })) + '</span>';
     renderHud(); renderJokers(); renderLive(); setAnswersLocked(true);
     $('timer-num').textContent = m.settings.timeSec; $('timer-bar').style.strokeDashoffset = 0; $('timebar').style.transform = 'scaleX(1)';
+    if (play.isAuthor) { var rv = $('reveal'); rv.hidden = false; rv.innerHTML = '<p class="locked-line">' + ART.icon('pen', 18) + esc(t('room.yourTurnWatch')) + '</p>'; }
     if (silent) return;
     readyCountdown(E.MP.readyMs, function () {
       if (!play || play.kind !== 'mp' || play.m.seq !== m.seq || play.m.phase !== 'question') return;
+      if (play.isAuthor) { timerStart(m.settings.timeSec * 1000, function () {}); return; }
       play.locked = false; setAnswersLocked(false); renderJokers();
       timerStart(m.settings.timeSec * 1000, function () { mpPick(null, null, true); });
     });
   }
   function mpPick(i, btn, timeout) {
-    if (!play || play.kind !== 'mp' || play.answered) return;
+    if (!play || play.kind !== 'mp' || play.answered || play.isAuthor) return;
     play.answered = true; play.locked = true;
     var ms = timeout ? play.m.settings.timeSec * 1000 : timerElapsed();
     timerFreeze(); setAnswersLocked(true);
@@ -907,6 +1191,13 @@
     markAnswers(m.answer, me ? me.choice : null);
     // kaç kişi hangi seçeneği seçti
     $('answers').querySelectorAll('.ans').forEach(function (b) { var n = (m.dist || [])[Number(b.dataset.i)] || 0; var d = b.querySelector('.dist'); if (n) { d.textContent = n; d.classList.add('show'); } });
+    if (me && me.author) {
+      var res = m.results || {}; var others = Object.keys(res).filter(function (k) { return !res[k].author; });
+      var right = others.filter(function (k) { return res[k].correct; }).length;
+      A.play('star', 1); renderHud(); renderJokers(); renderLive(true);
+      showReveal({ authorNote: t('room.yourQuestionResult', { n: right, total: others.length }), q: q, mpNote: m.idx + 1 >= m.qids.length ? t('room.podium') + '…' : t('play.nextIn', { n: Math.round(E.MP.revealMs / 1000) }) });
+      return;
+    }
     if (me) {
       if (me.correct) { A.play('correct', (mpSeat() || {}).streak); var target = $('answers').querySelector('.ans.right'); if (target) FX.floatText(target, '+' + num(me.points), 'ok'); }
       else { A.play(me.choice === null ? 'timeout' : 'wrong'); FX.shake($('qcard')); }
@@ -923,14 +1214,16 @@
       var p = playerById(s.id) || { id: s.id, name: s.name };
       var answered = m.phase === 'question' && m.answers && m.answers[s.id];
       var r = withDelta && m.results && m.results[s.id];
+      var isAuthor = E.authorOf(m) === s.id;
       return '<li class="' + (s.id === G.rooms.me ? 'me' : '') + (p.connected === false ? ' off' : '') + '"><span class="rk">' + s.rank + '</span><img src="' + esc(avatarOf(p)) + '" alt="" width="28" height="28"><span class="nm">' + esc(p.name || s.name || '?') + '</span>' +
         (answered ? '<span class="ok-dot" title="' + esc(t('room.answered')) + '">' + ART.icon('check', 14) + '</span>' : '') +
-        (r ? '<span class="delta ' + (r.correct ? 'up' : 'zero') + '">' + (r.correct ? '+' + num(r.points) : '0') + '</span>' : '') +
+        (isAuthor ? '<span class="ok-dot" title="' + esc(t('room.author')) + '">' + ART.icon('pen', 14) + '</span>' : '') +
+        (r && !r.author ? '<span class="delta ' + (r.correct ? 'up' : 'zero') + '">' + (r.correct ? '+' + num(r.points) : '0') + '</span>' : '') +
         (s.streak >= 2 ? '<span class="streak">' + ART.icon('flame', 12) + s.streak + '</span>' : '') +
         '<b>' + esc(num(s.score)) + '</b></li>';
     }).join('');
     if (m.phase === 'question' && play.answered) {
-      var ids = connectedIds(); var n = ids.filter(function (id) { return m.answers && m.answers[id]; }).length;
+      var au = E.authorOf(m); var ids = connectedIds().filter(function (id) { return id !== au; }); var n = ids.filter(function (id) { return m.answers && m.answers[id]; }).length;
       var lp = $('reveal').querySelector('.locked-line'); if (lp) lp.innerHTML = ART.icon('lock', 18) + esc(t('play.waiting', { n: n, total: ids.length }));
     }
   }
@@ -942,12 +1235,13 @@
     if (meRow && mp.recordedRound !== roundKey) {
       mp.recordedRound = roundKey;
       var S = P.stats; var res = { newAch: [] };
-      S.games++; S.answered += m.qids.length; S.correct += meRow.correct; S.bestCombo = Math.max(S.bestCombo, meRow.best);
+      var mineQ = m.authors ? Object.keys(m.authors).filter(function (k) { return m.authors[k] === G.rooms.me; }).length : 0;
+      S.games++; S.answered += m.qids.length - mineQ; S.correct += meRow.correct; S.bestCombo = Math.max(S.bestCombo, meRow.best);
       P.xp += E.xpForGame(meRow.score, meRow.correct);
       if (meRow.rank === 1 && list.length >= 2) { S.onlineWins++; grant('online-win', res); G.scores.submit('online-wins', S.onlineWins).catch(function () {}); }
       commonAchievements(res, meRow.best, null, meRow.correct, m.qids.length, true);
       G.scores.submit('correct', S.correct).catch(function () {});
-      P.recent = P.recent.concat(m.qids).slice(-140);
+      P.recent = P.recent.concat(m.qids.filter(function (id) { return coreBank.has(id); })).slice(-140);
       saveProfile(true);
     }
     show('podium', { m: m, list: list, me: meRow });
@@ -1002,6 +1296,7 @@
   // ================================================================= açılış
   syncChrome();
   $('loading-text').textContent = t('loading');
+  await loadPacks();
   try { await loadBanks(G.i18n.lang); }
   catch (e) { $('loading-text').textContent = t('loadFailed'); G.ready(); return; }
   G.i18n.apply();

@@ -80,6 +80,7 @@ test('kodda kullanılan her öğe kimliği HTML\'de ya da şablonlarda var', () 
   const ids = new Set();
   for (const m of html.matchAll(/id="([^"]+)"/g)) ids.add(m[1]);
   for (const m of game.matchAll(/id="([^"']+)"/g)) ids.add(m[1]);
+  for (const m of game.matchAll(/selectField\('([a-z0-9-]+)'/g)) ids.add(m[1]);
   for (const m of game.matchAll(/\$\('([a-z][a-z0-9-]*)'\)/g)) {
     const id = m[1];
     if (id.startsWith('s-')) continue; // ekran kimlikleri aşağıda

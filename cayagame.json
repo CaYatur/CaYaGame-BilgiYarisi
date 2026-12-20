@@ -2,11 +2,11 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "bilgi-yarisi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": { "tr": "Bilgi Yarışı", "en": "Quiz Race" },
   "summary": {
-    "tr": "8 kategoride 200'den fazla soru: kariyer, hayatta kalma, günün sorusu ve arkadaşlarınla aynı anda yarıştığın çok oyunculu odalar.",
-    "en": "Over 200 questions in 8 categories: career, survival, a daily challenge and multiplayer rooms where friends answer at the same time."
+    "tr": "8 kategoride 200'den fazla soru, kendi soru paketlerin ve arkadaşlarınla aynı anda yarıştığın odalar: kariyer, hayatta kalma, günün sorusu.",
+    "en": "Over 200 questions in 8 categories, your own question packs and rooms where friends answer at the same time: career, survival, daily challenge."
   },
   "descriptionFiles": { "tr": "README.tr.md", "en": "README.en.md" },
   "genre": "Bilgi",
@@ -58,7 +58,7 @@
   },
   "display": { "orientation": "any", "background": "#0a0d14" },
   "input": ["mouse", "touch", "keyboard"],
-  "permissions": ["fullscreen"],
+  "permissions": ["fullscreen", "clipboard-write"],
   "ageRating": "everyone",
   "credits": [
     { "name": "Çağan Turgut (CaYaDev)", "role": { "tr": "Yapım", "en": "Made by" } },
@@ -67,7 +67,7 @@
   "license": "MIT",
   "homepage": "https://github.com/CaYatur/CaYaGame-BilgiYarisi",
   "releaseNotes": {
-    "tr": "İlk sürüm: kariyer (12 durak), hızlı oyun, hayatta kalma, günün sorusu, çok oyunculu odalar, jokerler, seri çarpanı, 14 rozet ve 4 skor tablosu.",
-    "en": "First version: career (12 stages), quick play, survival, daily challenge, multiplayer rooms, jokers, streak multiplier, 14 badges and 4 leaderboards."
+    "tr": "Soru hazırla: kendi soru paketlerini yaz, düzenle, JSON ile paylaş; odada kendi paketinle oyna ya da \"Herkes soru getirsin\" kipinde her oyuncu kendi sorularını katsın.",
+    "en": "Write questions: build, edit and share your own question packs as JSON; play your pack in a room, or let every player bring their own questions with \"Everyone brings questions\"."
   }
 }

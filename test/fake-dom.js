@@ -53,11 +53,17 @@ class Element extends Node_ {
   set className(v) { this.setAttribute('class', v); }
   get hidden() { return this.hasAttribute('hidden'); }
   set hidden(v) { if (v) this.setAttribute('hidden', ''); else this.removeAttribute('hidden'); }
+  get checked() { return this._checked !== undefined ? this._checked : this.hasAttribute('checked'); }
+  set checked(v) { this._checked = Boolean(v); }
+  get type() { return (this.getAttribute('type') || (this.localName === 'input' ? 'text' : '')).toLowerCase(); }
+  select() {}
   get disabled() { return this.hasAttribute('disabled'); }
   set disabled(v) { if (v) this.setAttribute('disabled', ''); else this.removeAttribute('disabled'); }
   get value() {
     if (this.localName === 'select') { const o = this.querySelectorAll('option'); const s = o.find((x) => x.hasAttribute('selected')) || o[0]; return s ? (s.getAttribute('value') ?? s.textContent) : ''; }
-    return this._value !== undefined ? this._value : (this.getAttribute('value') || '');
+    if (this._value !== undefined) return this._value;
+    if (this.localName === 'textarea') return this.textContent;
+    return this.getAttribute('value') || '';
   }
   set value(v) {
     if (this.localName === 'select') { this.querySelectorAll('option').forEach((o) => { if (o.getAttribute('value') === String(v)) o.setAttribute('selected', ''); else o.removeAttribute('selected'); }); return; }
@@ -79,7 +85,18 @@ class Element extends Node_ {
     }
     return true;
   }
-  click() { if (this.disabled) return; this.dispatchEvent({ type: 'click' }); }
+  click() {
+    if (this.disabled) return;
+    if (this.localName === 'input' && this.type === 'radio') {
+      let root = this; while (root.parentNode && root.parentNode instanceof Element) root = root.parentNode;
+      root.querySelectorAll('input').filter((x) => x.type === 'radio' && x.getAttribute('name') === this.getAttribute('name')).forEach((x) => { x.checked = false; });
+      this.checked = true;
+    }
+    this.dispatchEvent({ type: 'click' });
+    if (this.localName === 'input' && this.type === 'radio') this.dispatchEvent({ type: 'change' });
+  }
+  /** Bir alana yazı yazar ve 'input' olayını gönderir. */
+  type_(text) { this.value = text; this.dispatchEvent({ type: 'input' }); }
   focus() { this.ownerDocument.activeElement = this; }
   blur() {}
   scrollIntoView() {}
@@ -122,7 +139,7 @@ function parseInto(root, html) {
 
 // -------------------------------------------------------------- seçiciler (oyunun kullandığı kadarı)
 function matchesCompound(el, part) {
-  const re = /([a-zA-Z][a-zA-Z0-9-]*)|#([a-zA-Z0-9_-]+)|\.([a-zA-Z0-9_-]+)|\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]|:not\(([^)]+)\)/g; let m; let any = false;
+  const re = /([a-zA-Z][a-zA-Z0-9-]*)|#([a-zA-Z0-9_-]+)|\.([a-zA-Z0-9_-]+)|\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]|:not\(([^)]+)\)|(:checked)/g; let m; let any = false;
   while ((m = re.exec(part))) {
     any = true;
     if (m[1] && el.localName !== m[1].toLowerCase()) return false;
@@ -130,6 +147,7 @@ function matchesCompound(el, part) {
     if (m[3] && !el.classList.contains(m[3])) return false;
     if (m[4] && (m[5] === undefined ? !el.hasAttribute(m[4]) : el.getAttribute(m[4]) !== m[5])) return false;
     if (m[6] && matchesCompound(el, m[6])) return false;
+    if (m[7] && !el.checked) return false;
   }
   return any;
 }

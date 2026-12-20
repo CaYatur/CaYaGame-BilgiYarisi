@@ -28,9 +28,18 @@ Her jokeri bir oyunda bir kez kullanabilirsin. Günün sorusunda joker yoktur.
 
 14 rozet ve 4 skor tablosu var: toplam doğru, hayatta kalma rekoru, kariyer yıldızları ve çevrimiçi galibiyet. cayadev.com hesabınla girersen ilerlemen, yıldızların ve istatistiklerin her cihazda seninle gelir.
 
-## Kendi soru paketin
+## Kendi soruların
 
-Ayarlar'dan bir JSON dosyası yükleyerek kendi sorularını ekleyebilirsin (ör. sınıfın ya da arkadaş grubun için). Paket, tek oyunculu kiplerde ve senin kurduğun odalarda kullanılır.
+**Soru hazırla** bölümünde kendi soru paketlerini yazarsın: her soruda 4 seçenek, bir doğru cevap, kategori, zorluk ve isteğe bağlı bir bilgi notu. Soruları sonradan düzenleyebilir ya da silebilirsin. Paketlerin cayadev.com hesabınla girdiysen bulutta, girmediysen tarayıcında saklanır (en çok 20 paket, paket başına 200 soru).
+
+- **Tek başına:** paketini "Bu paketle oyna" ile ya da hızlı oyunda paket seçerek oyna.
+- **Odada, oda sahibinin paketiyle:** odayı kuran "Sorular" seçiminden kendi paketini seçer; sorular odadaki herkese gider.
+- **Herkes soru getirsin:** odadaki her oyuncu paketlerinden birini seçip en çok 5 soru katar. Maçta sorular sırayla karışık gelir; kendi sorun geldiğinde o turu izlersin, sonra kaç kişinin bildiğini görürsün. Kullanılan sorular maçtan sonra odadan kalkar.
+- **Paylaş:** paketini "Dışa aktar" ile JSON metni olarak kopyala; arkadaşın "İçe aktar" ile yapıştırarak ya da dosyayı yükleyerek ekler.
+
+Odada taşınan sorular kısaltılır (soru 180, seçenek 70, bilgi notu 150 karakter), çünkü oda durumu 64 KB ile sınırlıdır. Oyuncuların yazdığı sorular yalnız o odada görünür; herkese açık bir paket galerisi yoktur.
+
+JSON biçimi (elle yazmak ya da başka bir araçla üretmek istersen):
 
 ```json
 {
@@ -56,6 +65,7 @@ Ayarlar'dan bir JSON dosyası yükleyerek kendi sorularını ekleyebilirsin (ör
 - `diff`: 1 kolay, 2 orta, 3 zor.
 - `choices`: tam 4 farklı seçenek. `answer`: doğru seçeneğin sırası (0-3). Seçenekler oyunda karıştırılır.
 - Hatalı sorular atlanır ve nedeni gösterilir; dosya en çok 1 MB olabilir.
+- Bütün paketlerin toplamı yaklaşık 240 KB'ı geçemez (bulut kayıt yuvasının sınırı).
 
 ## Geliştiriciler için
 
@@ -64,8 +74,8 @@ Oyun derleme gerektirmeyen düz HTML, CSS ve JavaScript'tir; hiçbir bağımlıl
 | Dosya | İçerik |
 | --- | --- |
 | `index.html`, `style.css` | Sayfa ve görünüm |
-| `js/engine.js` | Kurallar: puan, jokerler, kariyer, soru seçimi, çok oyunculu maç (DOM'suz, test edilir) |
-| `js/game.js` | Ekranlar, oyun akışı ve CaYaGame SDK bağlantısı |
+| `js/engine.js` | Kurallar: puan, jokerler, kariyer, soru seçimi, çok oyunculu maç, oyuncu soruları (DOM'suz, test edilir) |
+| `js/game.js` | Ekranlar, soru düzenleyici, oyun akışı ve CaYaGame SDK bağlantısı |
 | `js/audio.js` | WebAudio ile anında üretilen ses efektleri (ses dosyası yok) |
 | `js/art.js`, `js/fx.js` | SVG simgeler, radar grafiği, arka plan, konfeti |
 | `data/packs.json` | Yüklenen soru paketleri; yeni paket eklemek için buraya bir satır ekle |

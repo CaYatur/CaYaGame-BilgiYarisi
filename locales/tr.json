@@ -22,7 +22,6 @@
   "seconds": "{n} sn",
   "questionsN": "{n, plural, one {# soru} other {# soru}}",
   "points": "{n, number} puan",
-
   "profile": {
     "level": "Seviye {n}",
     "xp": "{xp, number} / {next, number} TP",
@@ -37,7 +36,6 @@
     "sage": "Bilge",
     "legend": "Efsane"
   },
-
   "mode": {
     "career": "Kariyer",
     "careerDesc": "12 durak, artan zorluk. Yıldız topla, sıradaki durağı aç.",
@@ -52,9 +50,10 @@
     "onlineDesc": "Oda kur, kodu paylaş. Herkes aynı soruya aynı anda cevap verir.",
     "board": "Skor tabloları",
     "stats": "İstatistik ve rozetler",
-    "settings": "Ayarlar"
+    "settings": "Ayarlar",
+    "editor": "Soru hazırla",
+    "editorDesc": "Kendi sorularını yaz, paket yap; arkadaşlarına odada sor."
   },
-
   "cat": {
     "science": "Bilim",
     "history": "Tarih",
@@ -75,7 +74,6 @@
     "mixed": "Karışık",
     "ramp": "Kolaydan zora"
   },
-
   "quick": {
     "title": "Hızlı oyun",
     "categories": "Kategoriler",
@@ -85,9 +83,9 @@
     "available": "{n} soru var",
     "pack": "Soru paketi",
     "packCore": "Yalnız temel paket",
-    "packAll": "Yüklediğim paketler dahil"
+    "packAll": "Yüklediğim paketler dahil",
+    "packOne": "Paketim: {name} ({n})"
   },
-
   "career": {
     "title": "Kariyer",
     "stars": "{n} / {max} yıldız",
@@ -111,7 +109,6 @@
       "c12": "Büyük final"
     }
   },
-
   "play": {
     "progress": "{n} / {total}",
     "score": "Puan",
@@ -133,7 +130,6 @@
     "nextIn": "Sıradaki soru {n} sn içinde",
     "keys": "İpucu: 1-4 tuşlarıyla cevap ver, Boşluk ile devam et."
   },
-
   "joker": {
     "fifty": "Yarı yarıya",
     "fiftyDesc": "İki yanlış seçeneği kaldırır.",
@@ -148,7 +144,6 @@
     "used": "Kullanıldı",
     "active": "Etkin"
   },
-
   "result": {
     "title": "Oyun bitti",
     "perfect": "Kusursuz!",
@@ -169,7 +164,6 @@
     "review": "Soruları gözden geçir",
     "dailyShare": "Bugünün seti: {correct}/{total} doğru, {score, number} puan"
   },
-
   "board": {
     "title": "Skor tabloları",
     "correct": "Toplam doğru",
@@ -181,7 +175,6 @@
     "yourBest": "Senin rekorun: {n, number}",
     "you": "sen"
   },
-
   "stats": {
     "title": "İstatistik ve rozetler",
     "games": "Oyun",
@@ -195,7 +188,6 @@
     "hidden": "Gizli rozet",
     "noData": "Birkaç oyun oyna, burası dolsun."
   },
-
   "ach": {
     "unlocked": "Rozet kazandın: {name}",
     "first-game": "İlk adım",
@@ -227,7 +219,6 @@
     "no-jokers": "Saf bilgi",
     "no-jokers.d": "Joker kullanmadan kusursuz bir oyun çıkar."
   },
-
   "settings": {
     "title": "Ayarlar",
     "language": "Dil",
@@ -241,19 +232,16 @@
     "motion": "Hareketleri azalt",
     "motionSystem": "Cihaz ayarına uy",
     "packs": "Kendi soru paketlerin",
-    "packsHelp": "Kendi sorularını bir JSON dosyasıyla ekle. Biçim README'de anlatılıyor; tek oyunculu kiplerde ve kurduğun odalarda kullanılır.",
+    "packsHelp": "Kendi sorularını yaz ya da bir JSON dosyasından ekle. Paketlerin hızlı oyunda ve kurduğun odalarda kullanılır.",
     "packUpload": "Paket yükle (.json)",
     "packAdded": "{name}: {n} soru eklendi.",
     "packErrors": "{n, plural, one {# soru atlandı} other {# soru atlandı}}: {first}",
     "packInvalid": "Bu dosya okunamadı: {reason}",
     "packTooBig": "Dosya çok büyük (en çok 1 MB).",
-    "packRemove": "Kaldır",
-    "noPacks": "Yüklenmiş paket yok.",
     "reset": "İlerlemeyi sıfırla",
     "resetConfirm": "Bütün ilerlemen, yıldızların ve istatistiklerin silinsin mi? Bu geri alınamaz.",
     "resetDone": "İlerleme sıfırlandı."
   },
-
   "room": {
     "title": "Oda",
     "code": "Oda kodu: {code}",
@@ -282,6 +270,74 @@
     "youWon": "Kazandın!",
     "yourRank": "{n}. oldun",
     "lobbyFail": "Odaya girilemedi. Biraz sonra yeniden dene.",
-    "mixedLang": "Herkes soruları kendi dilinde görür."
+    "mixedLang": "Herkes soruları kendi dilinde görür.",
+    "source": "Sorular",
+    "srcPlayers": "Herkes soru getirsin",
+    "srcHostPack": "Oda sahibinin paketi: {name}",
+    "ownLang": "Bu odada sorular yazıldıkları dilde görünür.",
+    "contribTitle": "Senin soruların",
+    "contribHelp": "Bu odada sorular oyunculardan gelir. Paketlerinden birini seç; içinden en çok {n} soru odaya katılır. Kendi sorun gelince o turu izlersin.",
+    "contribDone": "{n} soru kattın.",
+    "contribUndo": "Geri al",
+    "contribAdd": "Soruları kat",
+    "contribNoPack": "Katacak sorun yok. Önce \"Soru hazırla\" ile bir paket yap.",
+    "contribTotal": "Odada toplam {n} soru var.",
+    "contribNeed": "Başlamak için odada en az 3 soru olmalı.",
+    "contribFail": "Sorular odaya katılamadı.",
+    "packMissing": "Seçili paket bulunamadı ya da boş.",
+    "askedBy": "Soran: {name}",
+    "author": "soru sahibi",
+    "yourTurnWatch": "Bu soru senin. Bu turda diğerlerini izliyorsun.",
+    "yourQuestionResult": "Senin sorun: {total} kişiden {n} kişi bildi"
+  },
+  "editor": {
+    "title": "Soru paketlerim",
+    "intro": "Sorularını kendin yaz: her soruda 4 seçenek ve bir doğru cevap. Paketini tek başına oynayabilir, odanda arkadaşlarına sorabilir ya da JSON olarak paylaşabilirsin.",
+    "newPack": "Yeni paket",
+    "import": "İçe aktar",
+    "edit": "Düzenle",
+    "play": "Bu paketle oyna",
+    "delete": "Sil",
+    "empty": "Henüz paketin yok. Yeni paket oluştur ve ilk sorunu yaz.",
+    "tooManyPacks": "En çok 20 paketin olabilir.",
+    "defaultName": "Paketim {n}",
+    "packsN": "{n} paket",
+    "packName": "Paketin adı",
+    "packLang": "Soruların dili",
+    "langOther": "Başka bir dil",
+    "addQuestion": "Soru ekle",
+    "editQuestion": "Soruyu düzenle",
+    "export": "Dışa aktar",
+    "noQuestions": "Bu pakette henüz soru yok.",
+    "deletePack": "Paketi sil",
+    "deletePackConfirm": "\"{name}\" paketi ve içindeki bütün sorular silinsin mi?",
+    "deleteConfirm": "Bu soru silinsin mi?",
+    "packFull": "Bir pakette en çok {n} soru olabilir.",
+    "question": "Soru",
+    "questionPh": "Sorunu yaz…",
+    "choices": "Seçenekler",
+    "choicesHelp": "Doğru cevabın yanındaki daireyi işaretle. Oyunda seçeneklerin sırası karıştırılır.",
+    "choicePhRight": "Doğru cevap",
+    "choicePh": "{n}. seçenek",
+    "choice": "{n} seçeneği",
+    "category": "Kategori",
+    "fact": "Bilgi notu (isteğe bağlı)",
+    "factPh": "Cevaptan sonra gösterilecek kısa bir bilgi",
+    "save": "Kaydet",
+    "saveAndNew": "Kaydet ve yenisini yaz",
+    "cancel": "Vazgeç",
+    "saved": "Soru kaydedildi.",
+    "errQuestion": "Soru en az 3 karakter olmalı.",
+    "errChoices": "Dört seçeneğin hepsini doldur.",
+    "errDuplicate": "Seçenekler birbirinden farklı olmalı.",
+    "exportHelp": "Bu metni kopyalayıp arkadaşına gönder; o da \"İçe aktar\" ile kendi paketlerine ekleyebilir.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı.",
+    "copyManual": "Metin seçildi; kopyalamak için Ctrl+C ya da uzun bas.",
+    "importHelp": "Bir paketin JSON metnini buraya yapıştır ya da dosyasını yükle. Aynı adlı paket varsa yenisiyle değişir.",
+    "pastePh": "JSON metnini buraya yapıştır",
+    "importGo": "İçe aktar",
+    "full": "Paketlerin kayıt sınırına ulaştı (yaklaşık 240 KB). Bir paketi silip yeniden dene.",
+    "saveFail": "Paketler kaydedilemedi. Biraz sonra yeniden dene."
   }
 }

@@ -418,3 +418,38 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
   html:not(.motion-ok) *, html:not(.motion-ok) *::before, html:not(.motion-ok) *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
 .rm *, .rm *::before, .rm *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+
+/* ---------------------------------------------------------------- soru düzenleyici */
+textarea { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 0; background: rgb(0 0 0 / .28); box-shadow: var(--hair-strong); resize: vertical; line-height: 1.45; }
+#io-out { font: 13px/1.5 ui-monospace, "Geist Mono", monospace; }
+.row-btns.left { justify-content: flex-start; margin-top: 12px; }
+.row-btns.left .btn { flex: 0 1 auto; }
+.pack-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+.pack-card { display: grid; gap: 8px; align-content: start; }
+.pc-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.pc-head b { font-size: 18px; color: var(--strong); overflow-wrap: anywhere; }
+.card.empty { margin-top: 16px; text-align: center; color: var(--muted); }
+.qlist { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 8px; counter-reset: q; }
+.qlist li { --cc: #fff; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--pane); box-shadow: var(--hair); }
+.ql-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 12px; color: var(--cc); background: color-mix(in srgb, var(--cc) 14%, transparent); }
+.ql-body { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ql-body b { font-weight: 600; overflow-wrap: anywhere; }
+.ql-body small { display: flex; gap: 4px; align-items: center; color: var(--ok); }
+.ql-act { display: flex; gap: 4px; }
+.choice-row { display: flex; gap: 10px; align-items: center; padding: 4px; border-radius: 14px; transition: background .2s; }
+.choice-row input:not([type]) { flex: 1; }
+.choice-row.right { background: rgb(52 211 153 / .1); box-shadow: inset 0 0 0 1px rgb(52 211 153 / .4); }
+.radio { position: relative; flex: none; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.radio input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.radio span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; font-weight: 800; color: var(--accent2); background: rgb(234 88 12 / .12); box-shadow: inset 0 0 0 1px rgb(234 88 12 / .3); }
+.radio input:checked + span { color: #fff; background: var(--ok); box-shadow: none; }
+.radio input:focus-visible + span { outline: 2px solid var(--accent2); outline-offset: 2px; }
+.form-err { padding: 10px 14px; border-radius: 12px; color: #fecaca; background: rgb(220 38 38 / .14); box-shadow: inset 0 0 0 1px rgb(220 38 38 / .4); }
+.contrib { margin-bottom: 14px; }
+.contrib h3 { display: flex; gap: 8px; align-items: center; }
+.contrib h3 .ic { color: #e879f9; }
+.contrib-done { display: flex; gap: 8px; align-items: center; color: var(--ok); font-weight: 650; }
+.by { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #f5d0fe; background: rgb(232 121 249 / .14); }
+.plist .tag { margin-left: auto; }
+.plist .tag + .host-tag { margin-left: 4px; }
+.qmeta { flex-wrap: wrap; }
