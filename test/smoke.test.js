@@ -316,3 +316,65 @@ test('çok oyunculu: iki sekme aynı odada maçı baştan sona oynar', { skip, t
     assert.deepEqual(rejections.map(String), []);
   } finally { A.close(); B.close(); }
 });
+
+test('çok oyunculu: sayfadan çıkıp geri gelen oyuncu aynı oyuncu olarak kaldığı yerden oynar', { skip, timeout: 120000 }, async () => {
+  const sess = new Map(); // aynı sekmenin oturum deposu: yeniden yüklenen sayfa aynı oyuncu kimliğini alır
+  const A = open({ fast: true, lang: 'tr-TR' });
+  let B = open({ fast: true, lang: 'tr-TR', sharedSession: sess });
+  let B2 = null;
+  try {
+    await waitFor(() => A.visible('s-home') && B.visible('s-home'), 8000, 'iki sekme açılır');
+    A.click(A.document.querySelector('[data-mode="online"]'));
+    await waitFor(() => A.visible('s-room'), 4000, 'A odada');
+    B.click(B.document.querySelector('[data-mode="online"]'));
+    await waitFor(() => A.document.querySelectorAll('.plist li').length === 2 && !A.$('room-start').disabled, 6000, 'A iki oyuncuyu görür');
+    // Kendisi dışındaki her oyuncunun yanında "Bildir" var
+    assert.equal(A.document.querySelectorAll('.plist [data-report]').length, 1);
+    const bId = B.win.CaYaGame.rooms.me;
+    assert.equal(A.document.querySelector('.plist [data-report]').dataset.report, bId);
+    const reported = []; const realReport = A.win.CaYaGame.rooms.report;
+    A.win.CaYaGame.rooms.report = (id, note) => { reported.push(id); return realReport(id, note); };
+    A.click(A.document.querySelector('.plist [data-report]'));
+    assert.deepEqual(reported, [bId], 'Bildir, sitenin bildirim penceresini o oyuncu için açar');
+    A.click(A.document.querySelector('[data-seg="m-count"] [data-v="5"]'));
+    await waitFor(() => /5 soru/.test(B.$('s-room').textContent), 4000, 'ayar B\'ye geçer');
+    A.click(A.$('room-start'));
+    await waitFor(() => A.visible('s-play') && B.visible('s-play'), 4000, 'iki sekme oyunda');
+    const seats = () => A.win.CaYaGame.rooms.state.match.seats;
+    // 1. soru: ikisi de cevaplar
+    for (const w of [A, B]) await waitFor(() => [...w.document.querySelectorAll('#answers .ans')].some((b) => !b.disabled), 5000, 'soru 1');
+    A.click([...A.document.querySelectorAll('#answers .ans')].find((b) => !b.disabled));
+    B.click([...B.document.querySelectorAll('#answers .ans')].find((b) => !b.disabled));
+    await waitFor(() => A.document.querySelector('#answers .ans.right') && B.document.querySelector('#answers .ans.right'), 5000, 'açıklama 1');
+    await waitFor(() => A.win.CaYaGame.rooms.state.match.idx === 1 && A.win.CaYaGame.rooms.state.match.phase === 'question', 5000, '2. soru açıldı');
+    const before = JSON.parse(JSON.stringify(seats()[bId]));
+    // B sayfadan çıkar (sekme kapanır) ve hemen geri gelir: yeni sayfa, yeni bağlantı, aynı oturum
+    B.close(); B = null;
+    B2 = open({ fast: true, lang: 'tr-TR', sharedSession: sess });
+    await waitFor(() => B2.visible('s-home'), 8000, 'B geri geldi');
+    B2.click(B2.document.querySelector('[data-mode="online"]'));
+    await waitFor(() => B2.visible('s-play'), 5000, 'B doğrudan süren maça döner');
+    assert.equal(B2.win.CaYaGame.rooms.me, bId, 'aynı oyuncu kimliği');
+    assert.equal(Object.keys(seats()).length, 2, 'yeni koltuk açılmadı');
+    assert.equal(seats()[bId].score, before.score, 'puanı korunur');
+    assert.equal(seats()[bId].correct, before.correct, 'doğru sayısı korunur');
+    // Geri gelen oyuncu açık soruyu cevaplayabilir ve maç sürer
+    let prev = '';
+    for (let q = 1; q < 5; q++) {
+      for (const w of [A, B2]) await waitFor(() => w.$('q-text').textContent !== prev && w.$('ready').hidden && [...w.document.querySelectorAll('#answers .ans')].some((b) => !b.disabled), 6000, 'soru ' + (q + 1) + ' ' + (w === A ? 'A' : 'B'));
+      prev = A.$('q-text').textContent;
+      assert.equal(B2.$('q-text').textContent, prev, 'aynı soru');
+      A.click([...A.document.querySelectorAll('#answers .ans')].find((b) => !b.disabled));
+      B2.click([...B2.document.querySelectorAll('#answers .ans')].find((b) => !b.disabled));
+      await waitFor(() => A.document.querySelector('#answers .ans.right') && B2.document.querySelector('#answers .ans.right'), 5000, 'açıklama ' + (q + 1));
+      const res = A.win.CaYaGame.rooms.state.match.results;
+      assert.ok(res && res[bId] && res[bId].choice !== null, 'geri gelen oyuncunun cevabı sayıldı');
+    }
+    await waitFor(() => A.visible('s-podium') && B2.visible('s-podium'), 6000, 'kürsü');
+    assert.ok(seats()[bId].score >= before.score, 'puan sıfırlanmadı');
+    assert.equal(B2.document.querySelectorAll('#s-podium li').length >= 2 || /2/.test(B2.$('s-podium').textContent), true);
+    assert.deepEqual(A.errors.map(String), []);
+    assert.deepEqual(B2.errors.map(String), []);
+    assert.deepEqual(rejections.map(String), []);
+  } finally { A.close(); if (B) B.close(); if (B2) B2.close(); }
+});

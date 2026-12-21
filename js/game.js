@@ -1037,7 +1037,24 @@
   }
   G.on('room', onRoomJoined);
   G.on('state', function (e) {
-    if (e.key === 'match' && e.value) { if (!G.rooms.isHost) mp.m = null; onMatch(e.value); return; }
+    if (e.key === 'match' && e.value) {
+      // Maçı yalnız host yazar. Kendini bir anlığına host sanan biri (ör. sayfayı yeniden açıp odaya dönen oyuncu)
+      // süren maçın üstüne yeni lobi yazarsa host kendi maçını geri yazar; kimsenin sırası ve puanı kaybolmaz.
+      if (G.rooms.isHost && e.by && e.by !== G.rooms.me && mp.m && mp.m.phase !== 'lobby' && mp.m.round >= (e.value.round || 0)) {
+        mp.m = E.syncSeats(mp.m, activePlayers());
+        // O arada verdiği kendi cevabı kaybolmasın: yalnız yazanın kendi cevabı, aynı soru için alınır
+        var own = e.value.answers && e.value.answers[e.by];
+        var rec = own && e.value.seq === mp.m.seq ? E.recordAnswer(mp.m, e.by, Object.assign({}, own, { t: 'ans', seq: e.value.seq })) : null;
+        if (rec) mp.m = rec;
+        hostSet(mp.m);
+        if (rec && E.everyoneAnswered(rec, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 700); }
+        return;
+      }
+      if (!G.rooms.isHost) mp.m = null;
+      // Host olduğunu sanan ama elinde yalnız boş lobi olan oyuncu süren maçı benimser, eski lobiyi bir daha yazmaz
+      else if (e.by && e.by !== G.rooms.me && (!mp.m || mp.m.phase === 'lobby')) mp.m = e.value;
+      onMatch(e.value); return;
+    }
     if (/^qs(\.|$)/.test(e.key) && mp.waitingQs) { var m = mpMatch(); if (m) { mp.lastKey = ''; onMatch(m); } return; }
     if (/^players\./.test(e.key) && screen === 'room') RENDER.room({ noFocus: true });
   });
@@ -1091,7 +1108,12 @@
         if (mp.m.phase === 'question' && E.everyoneAnswered(mp.m, connectedIds())) { clearTimeout(mp.hostTimer); mp.hostTimer = setTimeout(hostReveal, 500); }
         else hostSchedule(mp.m);
       }
-    } else { var hp = playerById(hostId); if (hp) toast(t('room.newHost', { name: hp.name })); clearTimeout(mp.hostTimer); mp.m = null; }
+    } else {
+      var hp = playerById(hostId); if (hp) toast(t('room.newHost', { name: hp.name }));
+      clearTimeout(mp.hostTimer); mp.m = null;
+      // Yeni host'tan güncel maçı iste (odaya dönerken host'u geç öğrenen oyuncu da böylece süren maça girer)
+      G.rooms.send({ t: 'sync' }, { to: 'host' }).catch(function () {});
+    }
     if (screen === 'room') RENDER.room();
   });
   G.on('start', function () {

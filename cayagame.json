@@ -2,7 +2,7 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "bilgi-yarisi",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "name": { "tr": "Bilgi Yarışı", "en": "Quiz Race" },
   "summary": {
     "tr": "8 kategoride 200'den fazla soru, kendi soru paketlerin ve arkadaşlarınla aynı anda yarıştığın odalar: kariyer, hayatta kalma, günün sorusu.",
@@ -67,7 +67,7 @@
   "license": "MIT",
   "homepage": "https://github.com/CaYatur/CaYaGame-BilgiYarisi",
   "releaseNotes": {
-    "tr": "Soru hazırla: kendi soru paketlerini yaz, düzenle, JSON ile paylaş; odada kendi paketinle oyna ya da \"Herkes soru getirsin\" kipinde her oyuncu kendi sorularını katsın.",
-    "en": "Write questions: build, edit and share your own question packs as JSON; play your pack in a room, or let every player bring their own questions with \"Everyone brings questions\"."
+    "tr": "Odaya geri dönen oyuncu aynı oyuncu olarak kaldığı sorudan devam eder; puanı ve sırası korunur. Oyuncu listesinde her oyuncunun yanında Bildir düğmesi var.",
+    "en": "A player who leaves and comes back to a room continues as the same player from the current question, with score and place kept. Every player in the list has a Report button."
   }
 }

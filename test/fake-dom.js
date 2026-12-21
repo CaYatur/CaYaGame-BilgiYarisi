@@ -188,7 +188,7 @@ function createWindow(root, opts = {}) {
   const win = {
     document, console: opts.console || console, navigator: { language: opts.lang || 'tr-TR', languages: [opts.lang || 'tr-TR'] },
     location: { search: opts.search || '', href: 'http://localhost/' }, innerWidth: 1024, innerHeight: 768, devicePixelRatio: 1,
-    localStorage: store(opts.sharedLocal), sessionStorage: store(),
+    localStorage: store(opts.sharedLocal), sessionStorage: store(opts.sharedSession),
     performance, setTimeout: (f, ms) => track(f, ms, false), clearTimeout: (h) => { clearTimeout(h); timers.delete(h); }, setInterval: (f, ms) => track(f, ms, true), clearInterval: (h) => { clearInterval(h); timers.delete(h); },
     requestAnimationFrame: (f) => track(() => f(performance.now()), 16, false), cancelAnimationFrame: (h) => { clearTimeout(h); timers.delete(h); },
     matchMedia: (q) => ({ matches: /pointer: fine/.test(q), addEventListener() {}, removeEventListener() {} }),
