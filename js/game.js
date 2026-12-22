@@ -12,6 +12,8 @@
   var MOTION_MQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener: function () {} };
 
   FX.init();
+  var MARK = '<svg class="wordmark" viewBox="0 0 287.34 36.78" role="img" aria-label="CaYaDev"><g class="wm-red"><polygon points="47.33 0 34.18 8.71 8.62 8.71 8.62 29.55 34.07 29.55 47.33 36.7 0 36.7 0 0 47.33 0"/><polygon points="133.16 .05 115.25 21.85 112.95 36.78 107.85 36.78 104.27 21.85 83.58 .05 90.78 .05 109.93 16.85 125.95 .05 133.16 .05"/><path d="M84.34,18.89l-1.61-4.21L77.14,0h-19.22l-3.9,15.61-1.11,4.43-4.17,16.65h4.94l6.86-13.08,6.16,2.88h4.22l6.17-3.5,9.1,13.7h4.94l-6.79-17.81ZM68.81,20.5l-5.65-1.87,4.87-9.3,5.97,8.99-5.19,2.17Z"/><path d="M165.49,18.89l-1.61-4.21L158.29,0h-19.22l-3.9,15.61-1.11,4.43-4.17,16.65h4.94l6.86-13.08,6.16,2.88h4.22l6.17-3.5,9.1,13.7h4.94l-6.79-17.81ZM149.96,20.5l-5.65-1.87,4.87-9.3,5.97,8.99-5.19,2.17Z"/></g><g class="wm-ink"><path d="M246.93,0l21.5,22.56,13.19-21.51L287.34,0l-17.23,36.69h-3.35L241.21,0h5.72Z"/><path d="M184.93,32.42l15.99-15.72-22.52-12.42L177.15,0l33.84,15.45v2.51l-24.77,18.74-1.3-4.28Z"/><polygon points="174.93 0 166.64 0 178.65 36.78 184.39 36.7 174.93 0"/><polygon points="243.91 36.7 227.66 36.7 221.91 36.78 209.91 0 218.19 0 218.19 .01 239.17 0 237.85 3.22 219.83 6.36 222.09 15.13 237.15 15.13 237.38 19.11 223.73 21.48 226.04 30.41 241.59 33.12 243.91 36.7"/></g></svg>';
+  var scene = null; // canvas yoksa düz zemin kalır
   await G.init({ languages: { default: 'tr', supported: ['tr', 'en'], files: 'locales/{lang}.json' } });
   var t = function (k, v) { return G.t(k, v); };
   var num = function (n) { return G.i18n.number(n); };
@@ -46,6 +48,7 @@
   A.setMuted(!P.prefs.sound); A.setVolume(P.prefs.volume);
   function applyMotion() { document.documentElement.classList.toggle('motion-ok', P.prefs.motion === 'off'); FX.setReduced(P.prefs.motion === 'on' || (P.prefs.motion === 'system' && MOTION_MQ.matches)); }
   applyMotion();
+  try { if (window.QuizScene) scene = window.QuizScene.create($('scene'), function () { return FX.reduced; }); } catch (e) { scene = null; }
   if (MOTION_MQ.addEventListener) MOTION_MQ.addEventListener('change', applyMotion);
   document.addEventListener('pointerdown', function once() { A.unlock(); document.removeEventListener('pointerdown', once); });
   G.on('pause', function () { FX.setPaused(true); if (play && play.kind === 'solo') timerPause(true); });
@@ -99,6 +102,7 @@
     }
     if (!core.size) throw new Error('empty');
     coreBank = core; bankLang = ql; rebuildFull();
+    if (scene) scene.set(core.all());
   }
   function rebuildFull() {
     fullBank = E.createBank(coreBank.all());
@@ -128,10 +132,8 @@
   function show(name, opts) {
     screen = name;
     SCREENS.forEach(function (s) { var el = $('s-' + s); if (el) el.hidden = s !== name; });
-    var back = $('btn-back');
-    back.hidden = name === 'home' || name === 'loading';
-    $('brand').classList.toggle('compact', !back.hidden);
     document.body.dataset.screen = name;
+    if (scene) scene.show(name !== 'play' && name !== 'podium');
     if (RENDER[name]) RENDER[name](opts || {});
     var focusTarget = $('s-' + name).querySelector('[data-autofocus]');
     if (focusTarget && !opts?.noFocus) focusTarget.focus({ preventScroll: true });
@@ -146,6 +148,10 @@
   $('btn-sound').addEventListener('click', function () { P.prefs.sound = A.muted; A.setMuted(!P.prefs.sound); renderSoundBtn(); A.play('tap'); saveProfile(); if (screen === 'settings') rerender(); });
   $('btn-settings').addEventListener('click', function () { if (screen === 'play' || screen === 'room' || screen === 'podium') return; A.play('tap'); show('settings'); });
   $('btn-back').addEventListener('click', goBack);
+  $('screens').addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-back]'); if (b) goBack(); });
+  /** Alt ekranların başı: geri düğmesi, başlık ve sağda kısa bilgi. */
+  function head(title, info) { return '<div class="colhead"><button type="button" class="icon-btn" data-back aria-label="' + esc(t('back')) + '">' + ART.icon('back', 22) + '</button><h2>' + esc(title) + '</h2>' + (info ? '<span class="info">' + info + '</span>' : '') + '</div>'; }
+  function wrap(html, cls) { return '<div class="split ' + (cls === undefined ? 'plain' : cls) + '"><div class="pane">' + html + '</div></div>'; }
   function goBack() {
     A.play('tap');
     if (screen === 'play') {
@@ -199,10 +205,10 @@
   function catChips(selected, disabled) {
     var all = !selected || !selected.length;
     return '<div class="chips" data-cats>' +
-      '<button type="button" class="chip all" aria-pressed="' + all + '"' + (disabled ? ' disabled' : '') + ' data-c="*">' + ART.icon('star', 16) + esc(t('cat.all')) + '</button>' +
+      '<button type="button" class="chip all" aria-pressed="' + all + '"' + (disabled ? ' disabled' : '') + ' data-c="*">' + esc(t('cat.all')) + '</button>' +
       E.CATEGORIES.map(function (c) {
         var on = !all && selected.indexOf(c) >= 0;
-        return '<button type="button" class="chip" style="--cc:' + ART.catColor(c) + '" aria-pressed="' + on + '"' + (disabled ? ' disabled' : '') + ' data-c="' + c + '">' + ART.catIcon(c, 16) + esc(catName(c)) + '</button>';
+        return '<button type="button" class="chip" aria-pressed="' + on + '"' + (disabled ? ' disabled' : '') + ' data-c="' + c + '">' + ART.catIcon(c, 16) + esc(catName(c)) + '</button>';
       }).join('') + '</div>';
   }
   function bindChips(root, getSel, setSel) {
@@ -222,36 +228,29 @@
     var lv = E.levelFromXp(P.xp); var stars = E.careerStars(P.career);
     var today = E.dayKey(); var dailyDone = P.daily.results[today];
     var el = $('s-home');
-    el.innerHTML =
-      '<div class="hero"><h1>' + esc(t('title')) + '</h1><p class="muted">' + esc(t('tagline')) + '</p></div>' +
-      '<div class="profile card">' +
-        '<div class="ring" style="--p:' + lv.progress.toFixed(3) + '"><img src="' + esc(myAvatar()) + '" alt="" width="64" height="64"></div>' +
-        '<div class="who"><b>' + esc(myName()) + '</b>' +
-          '<div class="tags"><span class="tag accent">' + esc(t('rank.' + E.rankFor(lv.level))) + '</span><span class="tag">' + esc(t('profile.level', { n: lv.level })) + '</span><span class="tag">' + ART.icon('star', 14) + ' ' + stars + '</span></div>' +
-          '<div class="xpbar" title="' + esc(t('profile.xp', { xp: lv.xp, next: lv.to })) + '"><span style="width:' + (lv.progress * 100).toFixed(1) + '%"></span></div>' +
-          '<small class="muted">' + esc(t('profile.summary', { correct: P.stats.correct, acc: accuracy() })) + '</small>' +
-          (G.player.signedIn || G.env !== 'hub' ? '' : '<a href="#" class="link" id="sign-in">' + esc(t('signIn')) + '</a>') +
-        '</div></div>' +
-      '<div class="modes">' +
-        tile('career', 'career', t('mode.career'), t('mode.careerDesc'), t('career.stars', { n: stars, max: 36 }), '#fb923c') +
-        tile('quick', 'quick', t('mode.quick'), t('mode.quickDesc'), '', '#38bdf8') +
-        tile('survival', 'survival', t('mode.survival'), t('mode.survivalDesc'), P.stats.survivalBest ? t('board.yourBest', { n: P.stats.survivalBest }) : '', '#ef4444') +
-        tile('daily', 'daily', t('mode.daily'), dailyDone ? t('mode.dailyDone', { score: dailyDone.score }) : t('mode.dailyDesc'), P.daily.streak > 1 ? ART.icon('flame', 14) + ' ' + P.daily.streak : '', '#facc15', dailyDone) +
-        tile('online', 'online', t('mode.online'), t('mode.onlineDesc'), '', '#34d399') +
-        tile('editor', 'pen', t('mode.editor'), t('mode.editorDesc'), PACKS.length ? t('editor.packsN', { n: PACKS.length }) : '', '#e879f9') +
-      '</div>' +
-      '<div class="minor">' +
-        '<button type="button" class="btn ghost" data-go="board">' + ART.icon('trophy', 18) + esc(t('mode.board')) + '</button>' +
-        '<button type="button" class="btn ghost" data-go="stats">' + ART.icon('stats', 18) + esc(t('mode.stats')) + '</button>' +
-      '</div>';
+    var langs = G.i18n.languages.map(function (l) { return '<option value="' + l + '"' + (l === G.i18n.lang ? ' selected' : '') + '>' + esc(G.i18n.name(l)) + '</option>'; }).join('');
+    el.innerHTML = wrap(
+      '<header class="brandrow"><img src="assets/icon.png" alt="" width="40" height="40">' + MARK + '<select id="lang" class="lang" aria-label="' + esc(t('settings.language')) + '">' + langs + '</select></header>' +
+      '<div class="hero"><h1>' + esc(t('title')) + '</h1><p class="tagline">' + esc(t('tagline')) + '</p></div>' +
+      '<div class="actions-row"><button type="button" class="tile btn primary big" data-mode="career">' + esc(t('play.go')) + '</button><button type="button" class="tile btn big" data-mode="online">' + esc(t('mode.online')) + '</button>' +
+        '<small class="hint">' + esc(t('mode.career') + ', ' + t('career.stars', { n: stars, max: 36 })) + '</small></div>' +
+      '<nav class="rows-nav">' +
+        tile('daily', t('mode.daily'), dailyDone ? t('points', { n: dailyDone.score }) : t('mode.dailyDesc'), dailyDone) +
+        tile('quick', t('mode.quick'), t('mode.quickDesc')) +
+        tile('survival', t('mode.survival'), P.stats.survivalBest ? t('board.yourBest', { n: P.stats.survivalBest }) : t('mode.survivalDesc')) +
+        tile('editor', t('mode.editor'), PACKS.length ? t('editor.packsN', { n: PACKS.length }) : t('mode.editorDesc')) +
+      '</nav>' +
+      '<div class="linksrow"><button type="button" class="textlink" data-go="board">' + esc(t('mode.board')) + '</button><button type="button" class="textlink" data-go="stats">' + esc(t('mode.stats')) + '</button></div>' +
+      '<div class="me" style="--p:' + lv.progress.toFixed(3) + '"><img class="avatar" src="' + esc(myAvatar()) + '" alt="" width="44" height="44"><div class="me-main"><b>' + esc(myName()) + '</b>' +
+        '<small title="' + esc(t('profile.xp', { xp: lv.xp, next: lv.to })) + '">' + esc(t('rank.' + E.rankFor(lv.level)) + ', ' + t('profile.level', { n: lv.level })) + (P.stats.answered ? ' · ' + esc(t('profile.summary', { correct: P.stats.correct, acc: accuracy() })) : '') + '</small>' +
+        (G.player.signedIn || G.env !== 'hub' ? '' : '<a href="#" class="link" id="sign-in">' + esc(t('signIn')) + '</a>') + '</div></div>', '');
+    $('lang').addEventListener('change', function () { G.i18n.set($('lang').value); });
     el.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { A.play('tap'); openMode(b.dataset.mode); }); });
     el.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { A.play('tap'); show(b.dataset.go); }); });
     var si = $('sign-in'); if (si) si.addEventListener('click', function (e) { e.preventDefault(); G.ui.signIn(); });
   };
-  function tile(mode, icon, name, desc, meta, color, done, cls) {
-    return '<button type="button" class="tile ' + (cls || '') + (done ? ' done' : '') + '" data-mode="' + mode + '" style="--tc:' + color + '">' +
-      '<span class="tile-ic">' + ART.icon(icon, 26) + '</span><span class="tile-body"><b>' + esc(name) + '</b><small>' + esc(desc) + '</small>' + (meta ? '<em>' + (meta.indexOf('<svg') >= 0 ? meta : esc(meta)) + '</em>' : '') + '</span>' +
-      (done ? '<span class="tile-done">' + ART.icon('check', 18) + '</span>' : '') + '</button>';
+  function tile(mode, name, meta, done) {
+    return '<button type="button" class="tile' + (done ? ' done' : '') + '" data-mode="' + mode + '"><b>' + esc(name) + '</b><small>' + esc(meta) + (done ? ART.icon('check', 16) : '') + '</small></button>';
   }
   function openMode(mode) {
     if (mode === 'career') return show('career');
@@ -267,40 +266,27 @@
   RENDER.career = function () {
     var el = $('s-career');
     var stars = E.careerStars(P.career);
-    var width = Math.min(680, (el.clientWidth || window.innerWidth) - 8);
-    var path = ART.careerPath(E.CAREER.length, width);
     if (selectedStage === null) { selectedStage = 0; E.CAREER.forEach(function (c, i) { if (E.careerUnlocked(P.career, i)) selectedStage = i; }); }
     var nodes = E.CAREER.map(function (c, i) {
-      var p = path.points[i]; var open = E.careerUnlocked(P.career, i); var pr = P.career[c.id];
-      var st = pr ? pr.stars : 0;
-      return '<button type="button" class="node' + (open ? '' : ' locked') + (st === 3 ? ' gold' : '') + (c.boss ? ' boss' : '') + (i === selectedStage ? ' sel' : '') + '" data-i="' + i + '" style="left:' + (p[0] / width * 100).toFixed(2) + '%;top:' + p[1] + 'px" aria-label="' + esc(t('career.stage', { n: i + 1 }) + ': ' + t('career.names.' + c.id)) + '">' +
-        '<span class="node-n">' + (open ? (i + 1) : ART.icon('lock', 18)) + '</span>' +
-        '<span class="node-stars">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < st ? 'on' : '') + '">' + ART.icon('star', 12) + '</i>'; }).join('') + '</span></button>';
+      var open = E.careerUnlocked(P.career, i); var st = P.career[c.id] ? P.career[c.id].stars : 0;
+      return '<button type="button" class="node' + (open ? '' : ' locked') + (i === selectedStage ? ' sel' : '') + '" data-i="' + i + '" aria-label="' + esc(t('career.stage', { n: i + 1 }) + ': ' + t('career.names.' + c.id)) + '">' +
+        '<span class="node-n">' + (i + 1) + '</span><span class="node-stars">' + (open ? starRow(st, 14) : ART.icon('lock', 15)) + '</span></button>';
     }).join('');
-    var done = 0; E.CAREER.forEach(function (c, i) { if (E.careerUnlocked(P.career, i)) done = i; });
-    el.innerHTML =
-      '<div class="sec-head"><h2>' + esc(t('career.title')) + '</h2><span class="pill gold">' + ART.icon('star', 16) + ' ' + esc(t('career.stars', { n: stars, max: 36 })) + '</span></div>' +
-      '<div class="map" style="height:' + path.height + 'px;max-width:' + width + 'px"><svg viewBox="0 0 ' + width + ' ' + path.height + '" preserveAspectRatio="none" aria-hidden="true">' +
-        '<path class="road" d="' + path.d + '"/><path class="road-done" d="' + path.d + '" pathLength="100" style="stroke-dasharray:' + ((done / (E.CAREER.length - 1)) * 100).toFixed(1) + ' 100"/></svg>' + nodes + '</div>' +
-      '<div class="stage-panel card" id="stage-panel"></div>';
+    el.innerHTML = wrap(head(t('career.title'), ART.icon('star', 16, 'gold') + esc(t('career.stars', { n: stars, max: 36 }))) + '<div class="map">' + nodes + '</div><div class="stage-panel" id="stage-panel"></div>');
     el.querySelectorAll('.node').forEach(function (b) { b.addEventListener('click', function () { A.play('tap'); selectedStage = Number(b.dataset.i); RENDER.career(); var sp = $('stage-panel'); if (sp) sp.scrollIntoView({ block: 'nearest', behavior: FX.reduced ? 'auto' : 'smooth' }); }); });
     renderStagePanel();
   };
+  function starRow(n, size) { return [0, 1, 2].map(function (k) { return '<i class="' + (k < n ? 'on' : '') + '">' + ART.icon('star', size) + '</i>'; }).join(''); }
   function renderStagePanel() {
     var i = selectedStage; var c = E.CAREER[i]; var open = E.careerUnlocked(P.career, i); var pr = P.career[c.id];
     var cats = c.cats || E.CATEGORIES;
     $('stage-panel').innerHTML =
-      '<div class="sp-head"><span class="pill">' + esc(t('career.stage', { n: i + 1 })) + (c.boss ? ' · ' + esc(t('career.boss')) : '') + '</span><h3>' + esc(t('career.names.' + c.id)) + '</h3></div>' +
-      '<div class="sp-cats">' + cats.map(function (k) { return '<span class="mini-cat" style="--cc:' + ART.catColor(k) + '" title="' + esc(catName(k)) + '">' + ART.catIcon(k, 18) + '</span>'; }).join('') + '</div>' +
-      '<p class="muted">' + esc(diffName(c.diff)) + ' · ' + esc(t('questionsN', { n: 10 })) + ' · ' + esc(t('seconds', { n: c.time })) + '</p>' +
-      '<p class="muted small">' + esc(t('career.rule')) + '</p>' +
-      (pr ? '<p class="small">' + esc(t('career.best', { score: pr.best || 0 })) + '</p>' : '') +
-      (open ? '<button type="button" class="btn primary big" id="stage-go" data-autofocus>' + esc(t('start')) + '</button>' : '<p class="locked-note">' + ART.icon('lock', 16) + ' ' + esc(t('career.locked')) + '</p>');
+      '<div><h3>' + esc(t('career.names.' + c.id)) + '</h3><p class="muted">' + esc((c.boss ? t('career.boss') + ' · ' : '') + diffName(c.diff) + ' · ' + t('questionsN', { n: 10 }) + ' · ' + t('seconds', { n: c.time }) + (pr ? ' · ' + t('career.best', { score: pr.best || 0 }) : '')) + '</p></div>' +
+      '<p class="sp-cats">' + (c.cats ? cats.map(function (k) { return '<span>' + ART.catIcon(k, 18) + esc(catName(k)) + '</span>'; }).join('') : '<span>' + esc(t('cat.all')) + '</span>') + '</p>' +
+      (open ? '<div class="actions-row"><button type="button" class="btn primary big" id="stage-go" data-autofocus>' + esc(t('start')) + '</button></div>' : '<p class="locked-note">' + ART.icon('lock', 16) + esc(t('career.locked')) + '</p>') +
+      '<p class="hint">' + esc(t('career.rule')) + '</p>';
     var go = $('stage-go'); if (go) go.addEventListener('click', function () { startCareer(i); });
   }
-  var resizeT = 0;
-  window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (screen === 'career') RENDER.career(); }, 150); });
-
   // ================================================================= HIZLI OYUN AYARLARI
   RENDER.quick = function () {
     var Q = P.prefs.quick; var el = $('s-quick');
@@ -309,17 +295,14 @@
     if (!hasPacks) Q.pack = 'core';
     var avail = bankFor(Q.pack).all().filter(function (q) { return (!Q.cats || Q.cats.indexOf(q.cat) >= 0) && (typeof Q.diff !== 'number' || q.diff === Q.diff); }).length;
     el.innerHTML =
-      '<div class="sec-head"><h2>' + esc(t('quick.title')) + '</h2></div>' +
-      '<div class="card form">' +
+      wrap(head(t('quick.title')) +
         '<div class="field"><span class="field-label">' + esc(t('quick.categories')) + '</span>' + catChips(Q.cats) + '</div>' +
         seg('diff', [['mixed', t('diff.mixed')], [1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')], ['ramp', t('diff.ramp')]], Q.diff, t('diff.label')) +
         seg('count', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], Q.count, t('quick.count')) +
         seg('time', [[10, t('seconds', { n: 10 })], [15, t('seconds', { n: 15 })], [20, t('seconds', { n: 20 })], [30, t('seconds', { n: 30 })]], Q.time, t('quick.time')) +
         seg('jokers', [[1, t('on')], [0, t('off')]], Q.jokers ? 1 : 0, t('quick.jokers')) +
         (hasPacks ? selectField('quick-pack', t('quick.pack'), packOptions(true, false), Q.pack) : '') +
-        '<p class="muted small">' + esc(t('quick.available', { n: avail })) + '</p>' +
-        '<button type="button" class="btn primary big" id="quick-go" data-autofocus' + (avail ? '' : ' disabled') + '>' + esc(t('start')) + '</button>' +
-      '</div>';
+        '<div class="actions-row stick"><button type="button" class="btn primary big" id="quick-go" data-autofocus' + (avail ? '' : ' disabled') + '>' + esc(t('start')) + '</button><span class="muted small">' + esc(t('quick.available', { n: avail })) + '</span></div>', 'plain mid');
     bindChips(el, function () { return Q.cats; }, function (s) { Q.cats = s; saveProfile(); RENDER.quick({ noFocus: true }); });
     bindSeg(el, 'diff', function (v) { Q.diff = v; saveProfile(); RENDER.quick({ noFocus: true }); });
     bindSeg(el, 'count', function (v) { Q.count = v; saveProfile(); });
@@ -359,7 +342,6 @@
   // ================================================================= OYUN EKRANI
   var play = null; // { kind: 'solo'|'mp', ... }
   var timer = { raf: 0, start: 0, limit: 0, paused: false, pausedAt: 0, onEnd: null, lastSec: -1 };
-  var CIRC = 2 * Math.PI * 19;
 
   function timerStart(limitMs, onEnd) {
     timerStop();
@@ -368,18 +350,16 @@
     var frame = function () {
       var rem = Math.max(0, timer.limit - timerElapsed());
       var k = rem / timer.limit;
-      $('timer-bar').style.strokeDashoffset = (CIRC * (1 - k)).toFixed(2);
       $('timebar').style.transform = 'scaleX(' + k.toFixed(4) + ')';
       var sec = Math.ceil(rem / 1000);
       if (sec !== timer.lastSec) {
         $('timer-num').textContent = sec; timer.lastSec = sec;
-        var warn = rem <= 5000; $('timer').classList.toggle('warn', warn); $('timebar').parentNode.classList.toggle('warn', warn);
+        var warn = rem <= 5000; $('timer').classList.toggle('warn', warn);
         if (warn && sec > 0) A.play('tick', sec <= 3);
       }
       if (rem <= 0) { var fn = timer.onEnd; timerStop(); if (fn) fn(); return; }
       timer.raf = requestAnimationFrame(frame);
     };
-    $('timer-bar').style.strokeDasharray = CIRC.toFixed(2);
     timer.raf = requestAnimationFrame(frame);
   }
   function timerElapsed() { return (timer.paused ? timer.pausedAt : performance.now()) - timer.start; }
@@ -403,18 +383,19 @@
     step();
   }
 
+  var ANS = [['#2f6fe4', '#1f4fae'], ['#7a45d6', '#5629a3'], ['#c9357f', '#94215a'], ['#0e7c86', '#07565e']];
   /** Soruyu çizer. q: soru, order: ekrandaki sıra (sorudaki indeksler), opts: { hidden: [...], total, n } */
   function renderQuestion(q, order, opts) {
     var color = ART.catColor(q.cat);
     $('qcard').style.setProperty('--cc', color);
     $('q-cat').innerHTML = ART.catIcon(q.cat, 18) + '<span>' + esc(catName(q.cat)) + '</span>';
-    $('q-diff').innerHTML = [1, 2, 3].map(function (d) { return '<i class="' + (d <= q.diff ? 'on' : '') + '"></i>'; }).join('');
-    $('q-diff').setAttribute('title', diffName(q.diff));
-    $('q-text').textContent = q.q;
+    $('q-diff').textContent = diffName(q.diff);
+    $('q-text').textContent = q.q; $('q-text').style.setProperty('--len', q.q.length);
     FX.pop($('qcard'));
     var hidden = opts.hidden || [];
+    $('answers').classList.toggle('long', q.choices.some(function (c) { return c.length > 34; }));
     $('answers').innerHTML = order.map(function (qi, pos) {
-      return '<button type="button" class="ans' + (hidden.indexOf(qi) >= 0 ? ' gone' : '') + '" data-i="' + qi + '"' + (hidden.indexOf(qi) >= 0 ? ' disabled' : '') + ' style="--d:' + (pos * 60) + 'ms">' +
+      return '<button type="button" class="ans' + (hidden.indexOf(qi) >= 0 ? ' gone' : '') + '" data-i="' + qi + '"' + (hidden.indexOf(qi) >= 0 ? ' disabled' : '') + ' style="--d:' + (pos * 50) + 'ms;--ac:' + ANS[pos][0] + ';--ae:' + ANS[pos][1] + '">' +
         '<span class="key">' + 'ABCD'[pos] + '</span><span class="txt">' + esc(q.choices[qi]) + '</span><span class="dist"></span><span class="mark"></span></button>';
     }).join('');
     $('answers').querySelectorAll('.ans').forEach(function (b) { b.addEventListener('click', function () { onPick(Number(b.dataset.i), b); }); });
@@ -436,11 +417,12 @@
     var score, streak, n, total;
     if (g) { score = g.score; streak = g.streak; n = Math.min(g.idx + 1, g.qids.length); total = play.mode === 'survival' ? null : g.qids.length; }
     else { var seat = mpSeat(); score = seat ? seat.score : 0; streak = seat ? seat.streak : 0; n = play.m.idx + 1; total = play.m.qids.length; }
-    $('hud-progress').textContent = total ? t('play.progress', { n: n, total: total }) : '#' + n;
+    $('play-name').textContent = g ? t('mode.' + play.mode) + (play.mode === 'career' ? ', ' + t('career.names.' + E.CAREER[g.stage].id) : '') : t('mode.online');
+    $('hud-progress').textContent = t('play.question', { n: total ? t('play.progress', { n: n, total: total }) : n });
     var sEl = $('hud-score'); var prev = Number(sEl.dataset.v || 0);
     FX.countUp(sEl, prev, score, 600, num); sEl.dataset.v = score;
     var cb = $('hud-combo');
-    if (streak >= 2) { cb.hidden = false; cb.innerHTML = ART.icon('flame', 16) + '<span>' + esc(t('play.combo', { mult: num(E.comboMultiplier(streak)) })) + '</span>'; cb.dataset.level = Math.min(streak, 5); }
+    if (streak >= 2) { cb.hidden = false; cb.textContent = t('play.combo', { mult: num(E.comboMultiplier(streak)) }); }
     else cb.hidden = true;
     var lv = $('hud-lives');
     if (g && g.lives !== null) { lv.hidden = false; lv.innerHTML = [0, 1, 2].map(function (i) { return '<i class="' + (i < g.lives ? 'on' : '') + '">' + ART.icon('heart', 18) + '</i>'; }).join(''); lv.setAttribute('aria-label', t('play.lives') + ': ' + g.lives); }
@@ -460,7 +442,7 @@
       if (play.kind === 'solo') { left = play.g.jokers[j] > 0; active = Boolean(play.g.active[j]) || (j === 'fifty' && play.fiftyUsedNow); }
       else { var seat = mpSeat(); left = seat && !seat.used[j] && !(play.mpJoker && play.mpJoker !== j && j !== 'fifty') && !(j === 'fifty' && play.fiftyUsedNow); active = play.mpJoker === j || (j === 'fifty' && play.fiftyUsedNow); }
       return '<button type="button" class="joker' + (active ? ' active' : '') + '" data-j="' + j + '"' + (left && !active && !play.locked ? '' : ' disabled') + ' title="' + esc(t('joker.' + j + 'Desc')) + '">' +
-        ART.icon(j, 22) + '<span>' + esc(t('joker.' + j)) + '</span>' + (active ? '<em>' + esc(t('joker.active')) + '</em>' : left ? '' : '<em>' + esc(t('joker.used')) + '</em>') + '</button>';
+        ART.icon(j, 22) + '<span><b>' + esc(t('joker.' + j)) + '</b><small>' + esc(t('joker.' + j + 'Desc')) + '</small></span>' + (active ? '<em>' + esc(t('joker.active')) + '</em>' : left ? '' : '<em>' + esc(t('joker.used')) + '</em>') + '</button>';
     }).join('');
     box.querySelectorAll('.joker').forEach(function (b) { b.addEventListener('click', function () { useJoker(b.dataset.j); }); });
   }
@@ -483,7 +465,7 @@
     play.q = q; play.order = E.choiceOrder(g.seed, q.id); play.locked = true; play.fiftyUsedNow = false;
     renderQuestion(q, play.order, {});
     renderHud(); renderJokers(); setAnswersLocked(true);
-    $('timer-num').textContent = g.timeSec; $('timer-bar').style.strokeDashoffset = 0; $('timebar').style.transform = 'scaleX(1)';
+    $('timer-num').textContent = g.timeSec; $('timebar').style.transform = 'scaleX(1)';
     var go = function () { if (!play || play.g !== g) return; play.locked = false; setAnswersLocked(false); renderJokers(); timerStart(g.timeSec * 1000, function () { onPick(null, null, true); }); };
     if (first) readyCountdown(2100, go); else go();
   }
@@ -513,23 +495,23 @@
   function showReveal(r) {
     var el = $('reveal'); var q = r.q;
     var head;
-    if (r.authorNote) head = '<div class="verdict">' + ART.icon('pen', 22) + '<b>' + esc(r.authorNote) + '</b></div>';
-    else if (r.correct) head = '<div class="verdict ok">' + ART.icon('check', 22) + '<b>' + esc(t('play.correct')) + '</b><span class="pts">+' + esc(num(r.points)) + '</span></div>';
-    else head = '<div class="verdict bad">' + ART.icon(r.timeout ? 'time' : 'cross', 22) + '<b>' + esc(r.timeout ? t('play.timeUp') : t('play.wrong')) + '</b>' +
+    if (r.authorNote) head = '<div class="verdict"><b>' + esc(r.authorNote) + '</b></div>';
+    else if (r.correct) head = '<div class="verdict ok"><b>' + esc(t('play.correct')) + '</b><span class="pts">+' + esc(num(r.points)) + '</span></div>';
+    else head = '<div class="verdict bad"><b>' + esc(r.timeout ? t('play.timeUp') : t('play.wrong')) + '</b>' +
       (r.lifeLost ? '<span class="sub">' + ART.icon('heart', 14) + ' ' + esc(t('play.lifeLost')) + '</span>' : '') + (r.shield ? '<span class="sub">' + ART.icon('shield', 14) + ' ' + esc(t('play.shieldSaved')) + '</span>' : '') + '</div>' +
       '<p class="answer-was">' + esc(t('play.answerWas', { answer: q.choices[q.answer] })) + '</p>';
     if (r.authorNote) head += '<p class="answer-was">' + esc(t('play.answerWas', { answer: q.choices[q.answer] })) + '</p>';
     var parts = !r.authorNote && r.correct && r.speed ? '<p class="breakdown">' + esc(t('play.speedBonus', { n: r.speed })) + (r.mult > 1 ? ' · ×' + esc(num(r.mult)) : '') + '</p>' : '';
-    var fact = q.fact ? '<div class="fact"><b>' + ART.icon('book', 16) + esc(t('play.didYouKnow')) + '</b><p>' + esc(q.fact) + '</p></div>' : '';
+    var fact = q.fact ? '<p class="fact"><b>' + esc(t('play.didYouKnow')) + '</b> ' + esc(q.fact) + '</p>' : '';
     var next = r.mpNote ? '<p class="muted small" id="next-in">' + esc(r.mpNote) + '</p>' : '<button type="button" class="btn primary" id="btn-next">' + esc(play.g && play.g.over ? t('continue') : t('next')) + '</button>';
-    el.innerHTML = head + parts + fact + next;
+    el.innerHTML = '<div class="rv-text">' + head + parts + fact + '</div>' + next;
     el.hidden = false; FX.pop(el);
+    if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: FX.reduced ? 'auto' : 'smooth' });
     var nb = $('btn-next');
     if (nb) {
       nb.addEventListener('click', advanceSolo); nb.focus({ preventScroll: true });
       if (r.auto) { clearTimeout(play.nextT); play.nextT = setTimeout(advanceSolo, q.fact ? 7000 : (r.correct ? 1800 : 2600)); }
     }
-    if (window.innerWidth < 700) el.scrollIntoView({ block: 'nearest', behavior: FX.reduced ? 'auto' : 'smooth' });
   }
   function advanceSolo() {
     if (!play || play.kind !== 'solo' || $('reveal').hidden) return;
@@ -629,32 +611,32 @@
       : ratio === 1 ? t('result.perfect') : ratio >= 0.8 ? t('result.great') : ratio >= 0.5 ? t('result.good') : t('result.try');
     var nextStage = r.mode === 'career' && r.stage < E.CAREER.length - 1 && E.careerUnlocked(P.career, r.stage + 1);
     el.innerHTML =
-      '<div class="result card">' +
-        '<p class="pill">' + esc(t('mode.' + r.mode)) + (r.mode === 'career' ? ' · ' + esc(t('career.names.' + E.CAREER[r.stage].id)) : '') + '</p>' +
-        '<h2 class="headline">' + esc(headline) + '</h2>' +
-        (r.mode === 'career' ? '<div class="big-stars">' + [0, 1, 2].map(function (i) { return '<i data-k="' + i + '">' + ART.icon('star', 44) + '</i>'; }).join('') + '</div>' : '') +
+      '<div class="split"><div class="pane result">' +
+        '<div><p class="muted">' + esc(t('mode.' + r.mode)) + (r.mode === 'career' ? ', ' + esc(t('career.names.' + E.CAREER[r.stage].id)) : '') + '</p>' +
+        '<h2 class="headline">' + esc(headline) + '</h2></div>' +
+        (r.mode === 'career' ? '<div class="big-stars">' + [0, 1, 2].map(function (i) { return '<i data-k="' + i + '">' + ART.icon('star', 40) + '</i>'; }).join('') + '</div>' : '') +
         '<div class="big-score"><b id="res-score">0</b><span>' + esc(t('play.score')) + '</span>' + (r.newBest ? '<em class="new-best">' + esc(t('result.newBest')) + '</em>' : '') + '</div>' +
         '<div class="stat-grid">' +
           stat(t('result.correct'), r.correct + ' / ' + r.total) +
           stat(t('result.accuracy'), pct(ratio)) +
           stat(t('result.bestCombo'), r.bestStreak) +
-          stat(t('result.fastest'), r.fastest === null ? '–' : num(Math.round(r.fastest / 100) / 10) + ' s') +
+          stat(t('result.fastest'), r.fastest === null ? '-' : num(Math.round(r.fastest / 100) / 10) + ' s') +
         '</div>' +
         '<div class="xp-gain"><div class="xp-row"><span>' + esc(t('profile.level', { n: r.after.level })) + '</span><b>' + esc(t('result.xpGain', { n: r.xp })) + '</b></div><div class="xpbar big"><span id="res-xp" style="width:' + (r.before.level === r.after.level ? r.before.progress * 100 : 0).toFixed(1) + '%"></span></div>' +
-          (r.after.level > r.before.level ? '<p class="level-up">' + ART.icon('crown', 18) + esc(t('result.levelUp', { n: r.after.level })) + '</p>' : '') + '</div>' +
-        (r.newAch.length ? '<div class="new-ach">' + r.newAch.map(function (id) { return '<span class="badge-chip">' + ART.icon('star', 16) + esc(t('ach.' + id)) + '</span>'; }).join('') + '</div>' : '') +
+          (r.after.level > r.before.level ? '<p class="level-up">' + esc(t('result.levelUp', { n: r.after.level })) + '</p>' : '') + '</div>' +
+        (r.newAch.length ? '<p class="new-ach">' + ART.icon('star', 16, 'gold') + r.newAch.map(function (id) { return esc(t('ach.' + id)); }).join(', ') + '</p>' : '') +
         (r.mode === 'daily' ? '<p class="muted small">' + esc(t('result.dailyShare', { correct: r.correct, total: r.total, score: r.score })) + '</p>' : '') +
-        '<div class="row-btns">' +
+        '<div class="actions-row">' +
           (nextStage ? '<button type="button" class="btn primary" id="res-next" data-autofocus>' + esc(t('result.nextStage')) + '</button>' : '') +
           (r.mode !== 'daily' ? '<button type="button" class="btn ' + (nextStage ? '' : 'primary') + '" id="res-again"' + (nextStage ? '' : ' data-autofocus') + '>' + esc(t('again')) + '</button>' : '') +
-          '<button type="button" class="btn ghost" id="res-menu">' + esc(t('menu')) + '</button>' +
+          '<button type="button" class="btn" id="res-menu">' + esc(t('menu')) + '</button>' +
         '</div>' +
-        '<details class="review"><summary>' + esc(t('result.review')) + '</summary><ol>' + r.history.map(function (h) {
+        '<details class="review" id="review"><summary>' + esc(t('result.review')) + '</summary><ol>' + r.history.map(function (h) {
           var q = r.bank.get(h.id); if (!q) return '';
           return '<li class="' + (h.skipped ? 'skip' : h.correct ? 'ok' : 'bad') + '"><span class="rv-ic">' + ART.icon(h.skipped ? 'skip' : h.correct ? 'check' : 'cross', 16) + '</span><div><p>' + esc(q.q) + '</p><small>' +
             (h.skipped ? esc(t('play.skipped')) : (!h.correct && h.choice !== null ? '<s>' + esc(q.choices[h.choice]) + '</s> · ' : '') + '<b>' + esc(q.choices[q.answer]) + '</b>' + (h.points ? ' · +' + esc(num(h.points)) : '')) + '</small></div></li>';
         }).join('') + '</ol></details>' +
-      '</div>';
+      '</div></div>';
     FX.countUp($('res-score'), 0, r.score, 1100, num);
     setTimeout(function () { var x = $('res-xp'); if (x) x.style.width = (r.after.progress * 100).toFixed(1) + '%'; }, 300);
     if (r.mode === 'career') el.querySelectorAll('.big-stars i').forEach(function (s, i) { if (i < r.stars) setTimeout(function () { s.classList.add('on'); A.play('star', i); }, 500 + i * 380); });
@@ -664,7 +646,7 @@
     $('res-menu').addEventListener('click', function () { A.play('tap'); show(r.mode === 'career' ? 'career' : 'home'); });
   };
   function pct(r) { return G.i18n.number(r, { style: 'percent', maximumFractionDigits: 0 }); }
-  function stat(label, value) { return '<div class="stat"><b>' + esc(String(value)) + '</b><span>' + esc(label) + '</span></div>'; }
+  function stat(label, value) { return '<div class="stat"><span>' + esc(label) + '</span><b>' + esc(String(value)) + '</b></div>'; }
   function replay(r) {
     if (r.mode === 'career') return startCareer(r.stage);
     if (r.mode === 'quick') return startQuick();
@@ -677,9 +659,9 @@
   var boardTab = 'correct';
   RENDER.board = function () {
     var el = $('s-board');
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('board.title')) + '</h2></div>' +
-      '<div class="tabs" role="tablist">' + BOARDS.map(function (b) { return '<button type="button" role="tab" aria-selected="' + (b[0] === boardTab) + '" data-b="' + b[0] + '">' + esc(t(b[1])) + '</button>'; }).join('') + '</div>' +
-      '<div class="card board-list" id="board-list"><div class="loader small"><span></span><span></span><span></span></div></div>';
+    el.innerHTML = wrap(head(t('board.title')) +
+      '<div class="seg tabs" role="tablist">' + BOARDS.map(function (b) { return '<button type="button" role="tab" aria-selected="' + (b[0] === boardTab) + '" data-b="' + b[0] + '">' + esc(t(b[1])) + '</button>'; }).join('') + '</div>' +
+      '<div class="board-list" id="board-list"><p class="muted">' + esc(t('loading')) + '</p></div>', 'plain mid');
     el.querySelectorAll('[data-b]').forEach(function (b) { b.addEventListener('click', function () { A.play('tap'); boardTab = b.dataset.b; RENDER.board(); }); });
     var def = BOARDS.filter(function (b) { return b[0] === boardTab; })[0];
     G.scores.top(boardTab, { limit: 10 }).then(function (r) {
@@ -701,23 +683,22 @@
     var S = P.stats; var el = $('s-stats');
     var vals = {}; var labels = {};
     E.CATEGORIES.forEach(function (c) { var x = S.byCat[c]; vals[c] = x && x[1] ? x[0] / x[1] : 0; labels[c] = catName(c); });
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('stats.title')) + '</h2></div>' +
-      '<div class="stat-grid card">' + stat(t('stats.games'), num(S.games)) + stat(t('stats.answered'), num(S.answered)) + stat(t('stats.correct'), num(S.correct)) + stat(t('stats.accuracy'), pct(accuracy() / 100)) + stat(t('stats.bestCombo'), S.bestCombo) + stat(t('stats.dailyStreak'), P.daily.streak || 0) + '</div>' +
-      '<div class="card"><h3>' + esc(t('stats.byCategory')) + '</h3>' + (S.answered ? ART.radar(E.CATEGORIES, vals, labels) +
-        '<ul class="cat-bars">' + E.CATEGORIES.map(function (c) { var x = S.byCat[c] || [0, 0]; return '<li style="--cc:' + ART.catColor(c) + '">' + ART.catIcon(c, 16) + '<span>' + esc(catName(c)) + '</span><i><b style="width:' + (vals[c] * 100).toFixed(0) + '%"></b></i><em>' + x[0] + '/' + x[1] + '</em></li>'; }).join('') + '</ul>'
-        : '<p class="muted">' + esc(t('stats.noData')) + '</p>') + '</div>' +
-      '<div class="card"><h3>' + esc(t('stats.achievements')) + ' · ' + Object.keys(P.ach).filter(function (k) { return ACH.indexOf(k) >= 0; }).length + '/' + ACH.length + '</h3><ul class="ach-grid">' + ACH.map(function (id) {
+    el.innerHTML = wrap(head(t('stats.title')) +
+      '<div class="cols"><div class="stat-grid">' + stat(t('stats.games'), num(S.games)) + stat(t('stats.answered'), num(S.answered)) + stat(t('stats.correct'), num(S.correct)) + stat(t('stats.accuracy'), pct(accuracy() / 100)) + stat(t('stats.bestCombo'), S.bestCombo) + stat(t('stats.dailyStreak'), P.daily.streak || 0) + '</div>' +
+      '<div class="bycat"><h3>' + esc(t('stats.byCategory')) + '</h3>' + (S.answered ? ART.radar(E.CATEGORIES, vals, labels) +
+        '<ul class="cat-bars">' + E.CATEGORIES.map(function (c) { var x = S.byCat[c] || [0, 0]; return '<li>' + ART.catIcon(c, 18) + '<span>' + esc(catName(c)) + '</span><i><b style="width:' + (vals[c] * 100).toFixed(0) + '%"></b></i><em>' + x[0] + '/' + x[1] + '</em></li>'; }).join('') + '</ul>'
+        : '<p class="muted">' + esc(t('stats.noData')) + '</p>') + '</div></div>' +
+      '<div><h3>' + esc(t('stats.achievements')) + ' ' + Object.keys(P.ach).filter(function (k) { return ACH.indexOf(k) >= 0; }).length + ' / ' + ACH.length + '</h3><ul class="ach-grid">' + ACH.map(function (id) {
         var on = Boolean(P.ach[id]); var hide = !on && HIDDEN_ACH.indexOf(id) >= 0;
-        return '<li class="' + (on ? 'on' : '') + '"><span class="ach-ic">' + ART.icon(on ? 'star' : hide ? 'lock' : 'star', 22) + '</span><div><b>' + esc(hide ? t('stats.hidden') : t('ach.' + id)) + '</b><small>' + esc(hide ? '???' : t('ach.' + id + '.d')) + '</small></div></li>';
-      }).join('') + '</ul></div>';
+        return '<li class="' + (on ? 'on' : '') + '"><span class="ach-ic">' + ART.icon(on ? 'star' : hide ? 'lock' : 'star', 22) + '</span><div><b>' + esc(hide ? t('stats.hidden') : t('ach.' + id)) + '</b><small>' + esc(hide ? '' : t('ach.' + id + '.d')) + '</small></div></li>';
+      }).join('') + '</ul></div>', 'plain broad');
   };
 
   // ================================================================= AYARLAR
   RENDER.settings = function () {
     var el = $('s-settings');
     var packs = userPacks();
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('settings.title')) + '</h2></div>' +
-      '<div class="card form">' +
+    el.innerHTML = wrap(head(t('settings.title')) + '<div class="cols"><div class="form">' +
         '<label class="field"><span class="field-label">' + esc(t('settings.language')) + '</span><select id="set-lang">' + G.i18n.languages.map(function (l) { return '<option value="' + l + '"' + (l === G.i18n.lang ? ' selected' : '') + '>' + esc(G.i18n.name(l)) + '</option>'; }).join('') + '</select></label>' +
         '<div class="field"><span class="field-label">' + esc(t('settings.name')) + '</span>' + (G.player.signedIn ? '<p class="muted small">' + esc(G.player.name || '') + ' · ' + esc(t('settings.nameLocked')) + '</p>'
           : '<div class="inline"><input id="set-name" maxlength="24" autocomplete="nickname" value="' + esc(G.player.name || '') + '" placeholder="' + esc(t('settings.namePlaceholder')) + '"><button type="button" class="btn" id="set-name-save">' + esc(t('settings.nameSave')) + '</button></div>') + '</div>' +
@@ -725,8 +706,8 @@
         '<label class="field"><span class="field-label">' + esc(t('settings.volume')) + '</span><input type="range" id="set-vol" min="0" max="100" value="' + Math.round(P.prefs.volume * 100) + '"></label>' +
         seg('motion', [['system', t('settings.motionSystem')], ['on', t('on')], ['off', t('off')]], P.prefs.motion, t('settings.motion')) +
       '</div>' +
-      '<div class="card form"><h3>' + esc(t('settings.packs')) + '</h3><p class="muted small">' + esc(t('settings.packsHelp')) + '</p><button type="button" class="btn file-btn" id="set-editor">' + ART.icon('pen', 18) + '<span>' + esc(t('mode.editor')) + '</span></button></div>' +
-      '<div class="card form danger-zone"><button type="button" class="btn danger" id="set-reset">' + esc(t('settings.reset')) + '</button></div>';
+      '<div class="form"><h3>' + esc(t('settings.packs')) + '</h3><p class="muted">' + esc(t('settings.packsHelp')) + '</p><div class="actions-row"><button type="button" class="btn" id="set-editor">' + esc(t('mode.editor')) + '</button></div>' +
+      '<div class="actions-row"><button type="button" class="btn danger" id="set-reset">' + esc(t('settings.reset')) + '</button></div></div></div>', 'plain broad');
     $('set-lang').addEventListener('change', function () { G.i18n.set($('set-lang').value); });
     var sv = $('set-name-save'); if (sv) sv.addEventListener('click', function () { var n = $('set-name').value.trim(); if (!n) return; G.player.setName(n).then(function () { toast(t('settings.nameSaved')); }).catch(function () {}); });
     bindSeg(el, 'sound', function (v) { P.prefs.sound = Boolean(v); A.setMuted(!P.prefs.sound); renderSoundBtn(); saveProfile(); A.play('tap'); });
@@ -767,20 +748,15 @@
     if (ed.view === 'io') return edIO(el);
     return edList(el);
   };
-  function langTag(l) { return l ? '<span class="tag">' + esc(G.i18n.name(l)) + '</span>' : ''; }
+  function langTag(l) { return l ? ' · ' + esc(G.i18n.name(l)) : ''; }
   function edList(el) {
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('editor.title')) + '</h2></div>' +
-      '<p class="muted">' + esc(t('editor.intro')) + '</p>' +
-      '<div class="row-btns left"><button type="button" class="btn primary" id="ed-new" data-autofocus>' + ART.icon('pen', 18) + esc(t('editor.newPack')) + '</button>' +
-      '<button type="button" class="btn ghost" id="ed-import">' + ART.icon('upload', 18) + esc(t('editor.import')) + '</button></div>' +
-      (PACKS.length ? '<div class="pack-grid">' + PACKS.map(function (p) {
-        var cats = {}; p.questions.forEach(function (q) { cats[q.cat] = 1; });
-        return '<div class="card pack-card"><div class="pc-head"><b>' + esc(p.name) + '</b>' + langTag(p.lang) + '</div>' +
-          '<p class="muted small">' + esc(t('questionsN', { n: p.questions.length })) + '</p>' +
-          '<div class="sp-cats">' + Object.keys(cats).slice(0, 8).map(function (c) { return '<span class="mini-cat" style="--cc:' + ART.catColor(c) + '">' + ART.catIcon(c, 16) + '</span>'; }).join('') + '</div>' +
-          '<div class="row-btns left"><button type="button" class="btn small" data-edit="' + esc(p.id) + '">' + esc(t('editor.edit')) + '</button>' +
-          (p.questions.length ? '<button type="button" class="btn small primary" data-play="' + esc(p.id) + '">' + esc(t('editor.play')) + '</button>' : '') + '</div></div>';
-      }).join('') + '</div>' : '<div class="card empty"><p>' + esc(t('editor.empty')) + '</p></div>');
+    el.innerHTML = wrap(head(t('editor.title')) + '<p class="muted">' + esc(t('editor.intro')) + '</p>' +
+      '<div class="actions-row"><button type="button" class="btn primary" id="ed-new" data-autofocus>' + esc(t('editor.newPack')) + '</button><button type="button" class="btn" id="ed-import">' + esc(t('editor.import')) + '</button></div>' +
+      (PACKS.length ? '<ul class="list packs">' + PACKS.map(function (p) {
+        return '<li class="pack-card"><div class="grow"><b>' + esc(p.name) + '</b><small>' + esc(t('questionsN', { n: p.questions.length })) + langTag(p.lang) + '</small></div>' +
+          '<button type="button" class="btn small" data-edit="' + esc(p.id) + '">' + esc(t('editor.edit')) + '</button>' +
+          (p.questions.length ? '<button type="button" class="btn small" data-play="' + esc(p.id) + '">' + esc(t('editor.play')) + '</button>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="empty">' + esc(t('editor.empty')) + '</p>'), 'plain mid');
     $('ed-new').addEventListener('click', function () {
       if (PACKS.length >= MAX_PACKS) return toast(t('editor.tooManyPacks'), 'bad');
       var name = t('editor.defaultName', { n: PACKS.length + 1 });
@@ -798,19 +774,19 @@
   }
   function edPack(el) {
     var p = packById(ed.packId);
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(p.name) + '</h2><span class="pill">' + esc(t('questionsN', { n: p.questions.length })) + '</span></div>' +
-      '<div class="card form">' +
+    el.innerHTML = wrap(head(p.name, esc(t('questionsN', { n: p.questions.length }))) +
+      '<div class="form two">' +
         '<label class="field"><span class="field-label">' + esc(t('editor.packName')) + '</span><input id="ed-name" maxlength="60" value="' + esc(p.name) + '"></label>' +
         selectField('ed-lang', t('editor.packLang'), [['tr', G.i18n.name('tr')], ['en', G.i18n.name('en')], ['', t('editor.langOther')]], p.lang) +
       '</div>' +
-      '<div class="row-btns left"><button type="button" class="btn primary" id="ed-add" data-autofocus>' + ART.icon('pen', 18) + esc(t('editor.addQuestion')) + '</button>' +
+      '<div class="actions-row"><button type="button" class="btn primary" id="ed-add" data-autofocus>' + esc(t('editor.addQuestion')) + '</button>' +
         (p.questions.length ? '<button type="button" class="btn" id="ed-play">' + esc(t('editor.play')) + '</button>' : '') +
-        '<button type="button" class="btn ghost" id="ed-export">' + ART.icon('share', 18) + esc(t('editor.export')) + '</button></div>' +
+        '<button type="button" class="btn" id="ed-export">' + esc(t('editor.export')) + '</button></div>' +
       (p.questions.length ? '<ol class="qlist">' + p.questions.map(function (q, i) {
-        return '<li style="--cc:' + ART.catColor(q.cat) + '"><span class="ql-ic">' + ART.catIcon(q.cat, 18) + '</span><div class="ql-body"><b>' + esc(q.q) + '</b><small>' + ART.icon('check', 14) + esc(q.choices[q.answer]) + ' · ' + esc(diffName(q.diff)) + '</small></div>' +
+        return '<li><span class="ql-ic">' + ART.catIcon(q.cat, 18) + '</span><div class="ql-body"><b>' + esc(q.q) + '</b><small>' + esc(q.choices[q.answer]) + ' · ' + esc(diffName(q.diff)) + '</small></div>' +
           '<div class="ql-act"><button type="button" class="icon-btn" data-q="' + i + '" aria-label="' + esc(t('editor.edit')) + '">' + ART.icon('pen', 18) + '</button><button type="button" class="icon-btn" data-del="' + i + '" aria-label="' + esc(t('editor.delete')) + '">' + ART.icon('close', 18) + '</button></div></li>';
-      }).join('') + '</ol>' : '<div class="card empty"><p>' + esc(t('editor.noQuestions')) + '</p></div>') +
-      '<div class="card form danger-zone"><button type="button" class="btn danger" id="ed-del-pack">' + esc(t('editor.deletePack')) + '</button></div>';
+      }).join('') + '</ol>' : '<p class="empty">' + esc(t('editor.noQuestions')) + '</p>') +
+      '<div class="actions-row"><button type="button" class="btn danger" id="ed-del-pack">' + esc(t('editor.deletePack')) + '</button></div>', 'plain mid');
     $('ed-name').addEventListener('change', function () { var v = $('ed-name').value.replace(/\s+/g, ' ').trim().slice(0, 60); if (v) { p.name = v; p.updated = Date.now(); savePacks(); RENDER.editor(); } });
     $('ed-lang').addEventListener('change', function () { p.lang = $('ed-lang').value; p.updated = Date.now(); savePacks(); });
     $('ed-add').addEventListener('click', function () {
@@ -827,8 +803,8 @@
     var p = packById(ed.packId); var d = ed.draft;
     var cats = E.CATEGORIES.concat(['mixed']);
     if (cats.indexOf(d.cat) < 0) cats.push(d.cat);
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t(ed.qi < 0 ? 'editor.addQuestion' : 'editor.editQuestion')) + '</h2><span class="pill">' + esc(p.name) + '</span></div>' +
-      '<form class="card form" id="ed-form" novalidate>' +
+    el.innerHTML = wrap(head(t(ed.qi < 0 ? 'editor.addQuestion' : 'editor.editQuestion'), esc(p.name)) +
+      '<form class="form" id="ed-form" novalidate>' +
         '<label class="field"><span class="field-label">' + esc(t('editor.question')) + '</span><textarea id="f-q" rows="3" maxlength="300" data-autofocus placeholder="' + esc(t('editor.questionPh')) + '">' + esc(d.q) + '</textarea></label>' +
         '<div class="field"><span class="field-label">' + esc(t('editor.choices')) + '</span><p class="muted small">' + esc(t('editor.choicesHelp')) + '</p>' +
           [0, 1, 2, 3].map(function (i) {
@@ -839,10 +815,10 @@
         seg('f-diff', [[1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')]], d.diff, t('diff.label')) +
         '<label class="field"><span class="field-label">' + esc(t('editor.fact')) + '</span><textarea id="f-fact" rows="2" maxlength="400" placeholder="' + esc(t('editor.factPh')) + '">' + esc(d.fact || '') + '</textarea></label>' +
         '<p class="form-err" id="f-err" role="alert"' + (ed.errors.length ? '' : ' hidden') + '>' + esc(ed.errors.join(' ')) + '</p>' +
-        '<div class="row-btns left"><button type="submit" class="btn primary">' + esc(t('editor.save')) + '</button>' +
+        '<div class="actions-row"><button type="submit" class="btn primary">' + esc(t('editor.save')) + '</button>' +
           (ed.qi < 0 ? '<button type="button" class="btn" id="f-save-new">' + esc(t('editor.saveAndNew')) + '</button>' : '') +
-          '<button type="button" class="btn ghost" id="f-cancel">' + esc(t('editor.cancel')) + '</button></div>' +
-      '</form>';
+          '<button type="button" class="btn" id="f-cancel">' + esc(t('editor.cancel')) + '</button></div>' +
+      '</form>', 'plain mid');
     var read = function () {
       d.q = $('f-q').value; d.choices = [0, 1, 2, 3].map(function (i) { return $('f-c' + i).value; });
       var r = el.querySelector('input[name="f-ans"]:checked'); d.answer = r ? Number(r.value) : d.answer;
@@ -886,13 +862,13 @@
   }
   function edIO(el) {
     var p = ed.from === 'pack' ? packById(ed.packId) : null;
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t(p ? 'editor.export' : 'editor.import')) + '</h2>' + (p ? '<span class="pill">' + esc(p.name) + '</span>' : '') + '</div>' +
-      (p ? '<div class="card form"><p class="muted small">' + esc(t('editor.exportHelp')) + '</p><textarea id="io-out" rows="8" readonly>' + esc(packExport(p)) + '</textarea>' +
-        '<div class="row-btns left"><button type="button" class="btn primary" id="io-copy" data-autofocus>' + esc(t('editor.copy')) + '</button></div></div>' : '') +
-      '<div class="card form"><h3>' + esc(t('editor.import')) + '</h3><p class="muted small">' + esc(t('editor.importHelp')) + '</p>' +
+    el.innerHTML = wrap(head(t(p ? 'editor.export' : 'editor.import'), p ? esc(p.name) : '') +
+      (p ? '<div class="form"><p class="muted">' + esc(t('editor.exportHelp')) + '</p><textarea id="io-out" rows="8" readonly>' + esc(packExport(p)) + '</textarea>' +
+        '<div class="actions-row"><button type="button" class="btn primary" id="io-copy" data-autofocus>' + esc(t('editor.copy')) + '</button></div></div>' : '') +
+      '<div class="form">' + (p ? '<h3>' + esc(t('editor.import')) + '</h3>' : '') + '<p class="muted">' + esc(t('editor.importHelp')) + '</p>' +
         '<textarea id="io-in" rows="6" placeholder="' + esc(t('editor.pastePh')) + '"></textarea>' +
-        '<div class="row-btns left"><button type="button" class="btn' + (p ? '' : ' primary') + '" id="io-go">' + esc(t('editor.importGo')) + '</button>' +
-        '<label class="btn ghost file-btn">' + ART.icon('upload', 18) + '<span>' + esc(t('settings.packUpload')) + '</span><input type="file" id="io-file" accept="application/json,.json" hidden></label></div></div>';
+        '<div class="actions-row"><button type="button" class="btn' + (p ? '' : ' primary') + '" id="io-go">' + esc(t('editor.importGo')) + '</button>' +
+        '<label class="btn file-btn"><span>' + esc(t('settings.packUpload')) + '</span><input type="file" id="io-file" accept="application/json,.json" class="sr"></label></div></div>', 'plain mid');
     var cp = $('io-copy');
     if (cp) cp.addEventListener('click', function () {
       var ta = $('io-out');
@@ -1174,17 +1150,24 @@
     var srcOptions = packOptions(true, true);
     if (host && srcOptions.every(function (o) { return o[0] !== s.pack; })) srcOptions.unshift([s.pack, srcLabel(s)]);
     var myPacks = PACKS.filter(function (p) { return p.questions.length; });
-    el.innerHTML = '<div class="sec-head"><h2>' + esc(t('room.title')) + '</h2>' + (G.rooms.code ? '<span class="pill code">' + esc(t('room.code', { code: G.rooms.code })) + '</span>' : '') + '</div>' +
-      '<p class="muted small">' + esc(t('room.invite')) + ' ' + esc(t(playersMode || /^p:/.test(s.pack) ? 'room.ownLang' : 'room.mixedLang')) + '</p>' +
-      '<div class="room-grid">' +
-        '<div class="card"><h3>' + esc(t('room.players', { n: players.length, max: max })) + '</h3><ul class="plist">' + players.map(function (p) {
+    el.innerHTML = wrap(head(t('room.title'), G.rooms.code ? esc(t('room.code', { code: '' })) + ' <b class="code">' + esc(G.rooms.code) + '</b>' : '') +
+      '<p class="muted">' + esc(t('room.invite')) + ' ' + esc(t(playersMode || /^p:/.test(s.pack) ? 'room.ownLang' : 'room.mixedLang')) + '</p>' +
+      '<div class="cols">' +
+        '<div class="form"><div><h3>' + esc(t('room.players', { n: players.length, max: max })) + '</h3><ul class="plist">' + players.map(function (p) {
           var c = st['players.' + p.id + '.qs'];
           return '<li class="' + (p.connected === false ? 'off' : '') + '"><img src="' + esc(avatarOf(p)) + '" alt="" width="40" height="40"><span class="nm">' + esc(p.name || '?') + (p.id === G.rooms.me ? ' <em>(' + esc(t('board.you')) + ')</em>' : '') + '</span>' +
-            (playersMode ? '<span class="tag' + (Array.isArray(c) && c.length ? ' accent' : '') + '">' + ART.icon('pen', 13) + ' ' + (Array.isArray(c) ? Math.min(c.length, E.ROOM_LIMITS.perPlayer) : 0) + '</span>' : '') +
-            (p.id === G.rooms.hostId ? '<span class="host-tag" title="' + esc(t('room.host')) + '">' + ART.icon('crown', 18) + '</span>' : '') +
+            (playersMode ? '<small>' + esc(t('questionsN', { n: Array.isArray(c) ? Math.min(c.length, E.ROOM_LIMITS.perPlayer) : 0 })) + '</small>' : '') +
+            (p.id === G.rooms.hostId ? '<small>' + esc(t('room.host')) + '</small>' : '') +
             (p.id !== G.rooms.me && G.rooms.report ? '<button type="button" class="btn-report" data-report="' + esc(p.id) + '" aria-label="' + esc(t('room.reportPlayer', { name: p.name || '?' })) + '">' + esc(t('room.report')) + '</button>' : '') + '</li>';
         }).join('') + '</ul></div>' +
-        '<div class="card form"><h3>' + esc(t('room.settings')) + '</h3>' + (host ? '' : '<p class="muted small">' + esc(t('room.hostOnly')) + '</p>') +
+      (playersMode ? '<div class="form contrib"><h3>' + esc(t('room.contribTitle')) + '</h3><p class="muted small">' + esc(t('room.contribHelp', { n: E.ROOM_LIMITS.perPlayer })) + '</p>' +
+        (Array.isArray(mine) && mine.length ? '<p class="contrib-done">' + esc(t('room.contribDone', { n: mine.length })) + '</p><div class="actions-row"><button type="button" class="btn small" id="c-undo">' + esc(t('room.contribUndo')) + '</button></div>'
+          : myPacks.length ? '<div class="inline">' + '<select id="c-pack" aria-label="' + esc(t('quick.pack')) + '">' + myPacks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name + ' (' + p.questions.length + ')') + '</option>'; }).join('') + '</select><button type="button" class="btn" id="c-add">' + esc(t('room.contribAdd')) + '</button></div>'
+          : '<p class="muted">' + esc(t('room.contribNoPack')) + '</p>') +
+        '<div class="actions-row"><button type="button" class="btn small" id="c-editor">' + esc(t('mode.editor')) + '</button></div>' +
+        '<p class="muted small">' + esc(t('room.contribTotal', { n: total })) + '</p></div>' : '') +
+        '</div>' +
+        '<div class="form"><h3>' + esc(t('room.settings')) + '</h3>' + (host ? '' : '<p class="muted">' + esc(t('room.hostOnly')) + '</p>') +
           (host ? selectField('m-src', t('room.source'), srcOptions, s.pack) : '<p class="summary">' + esc(srcLabel(s)) + '</p>') +
           (s.pack === 'core' || s.pack === 'all' ? '<div class="field"><span class="field-label">' + esc(t('quick.categories')) + '</span>' + catChips(s.cats, !host) + '</div>' : '') +
           (host ? (playersMode ? '' : seg('m-diff', [['mixed', t('diff.mixed')], [1, t('diff.1')], [2, t('diff.2')], [3, t('diff.3')], ['ramp', t('diff.ramp')]], s.diff, t('diff.label'))) +
@@ -1194,15 +1177,9 @@
           : '<p class="summary">' + (playersMode ? '' : esc(diffName(s.diff)) + ' · ') + esc(t('questionsN', { n: s.count })) + ' · ' + esc(t('seconds', { n: s.timeSec })) + ' · ' + esc(t('quick.jokers')) + ': ' + esc(t(s.jokers ? 'on' : 'off')) + '</p>') +
         '</div>' +
       '</div>' +
-      (playersMode ? '<div class="card form contrib"><h3>' + ART.icon('pen', 18) + esc(t('room.contribTitle')) + '</h3><p class="muted small">' + esc(t('room.contribHelp', { n: E.ROOM_LIMITS.perPlayer })) + '</p>' +
-        (Array.isArray(mine) && mine.length ? '<p class="contrib-done">' + ART.icon('check', 18) + esc(t('room.contribDone', { n: mine.length })) + '</p><div class="row-btns left"><button type="button" class="btn ghost small" id="c-undo">' + esc(t('room.contribUndo')) + '</button></div>'
-          : myPacks.length ? '<div class="inline">' + '<select id="c-pack" aria-label="' + esc(t('quick.pack')) + '">' + myPacks.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name + ' (' + p.questions.length + ')') + '</option>'; }).join('') + '</select><button type="button" class="btn primary" id="c-add">' + esc(t('room.contribAdd')) + '</button></div>'
-          : '<p class="muted">' + esc(t('room.contribNoPack')) + '</p>') +
-        '<div class="row-btns left"><button type="button" class="btn ghost small" id="c-editor">' + ART.icon('pen', 16) + esc(t('mode.editor')) + '</button></div>' +
-        '<p class="muted small">' + esc(t('room.contribTotal', { n: total })) + '</p></div>' : '') +
-      '<div class="row-btns">' + (host ? '<button type="button" class="btn primary big" id="room-start"' + (can ? ' data-autofocus' : ' disabled') + '>' + esc(t('room.start')) + '</button>' : '<p class="muted waiting">' + esc(t('room.waitingHost')) + '</p>') +
-        '<button type="button" class="btn ghost" id="room-leave">' + esc(t('room.leave')) + '</button></div>' +
-      (host && activePlayers().length < 2 ? '<p class="muted small center">' + esc(t('room.needPlayers')) + '</p>' : host && playersMode && total < 3 ? '<p class="muted small center">' + esc(t('room.contribNeed')) + '</p>' : '');
+      '<div class="actions-row stick">' + (host ? '<button type="button" class="btn primary big" id="room-start"' + (can ? ' data-autofocus' : ' disabled') + '>' + esc(t('room.start')) + '</button>' : '<p class="muted waiting">' + esc(t('room.waitingHost')) + '</p>') +
+        '<button type="button" class="btn big" id="room-leave">' + esc(t('room.leave')) + '</button></div>' +
+      (host && activePlayers().length < 2 ? '<p class="hint">' + esc(t('room.needPlayers')) + '</p>' : host && playersMode && total < 3 ? '<p class="hint">' + esc(t('room.contribNeed')) + '</p>' : ''), 'plain broad');
     if (host) {
       var upd = function (patch) { var cur = hostCurrent(); if (!cur || cur.phase !== 'lobby') return; var ns = E.sanitizeSettings(Object.assign({}, cur.settings, patch)); P.prefs.room = ns; saveProfile(); hostSet(Object.assign({}, cur, { settings: ns })); };
       bindChips(el, function () { return (hostCurrent() || m).settings.cats; }, function (v) { upd({ cats: v }); });
@@ -1238,10 +1215,10 @@
     $('live').hidden = false; $('keys-hint').hidden = true;
     renderQuestion(q, play.order, {});
     var by = $('q-by'); var ap = author ? playerById(author) || { name: (m.seats[author] || {}).name } : null;
-    by.hidden = !ap; if (ap) by.innerHTML = ART.icon('pen', 14) + '<span>' + esc(t('room.askedBy', { name: ap.name || '?' })) + '</span>';
+    by.hidden = !ap; if (ap) by.textContent = t('room.askedBy', { name: ap.name || '?' });
     renderHud(); renderJokers(); renderLive(); setAnswersLocked(true);
-    $('timer-num').textContent = m.settings.timeSec; $('timer-bar').style.strokeDashoffset = 0; $('timebar').style.transform = 'scaleX(1)';
-    if (play.isAuthor) { var rv = $('reveal'); rv.hidden = false; rv.innerHTML = '<p class="locked-line">' + ART.icon('pen', 18) + esc(t('room.yourTurnWatch')) + '</p>'; }
+    $('timer-num').textContent = m.settings.timeSec; $('timebar').style.transform = 'scaleX(1)';
+    if (play.isAuthor) { var rv = $('reveal'); rv.hidden = false; rv.innerHTML = '<p class="locked-line">' + esc(t('room.yourTurnWatch')) + '</p>'; }
     if (silent) return;
     readyCountdown(E.MP.readyMs, function () {
       if (!play || play.kind !== 'mp' || play.m.seq !== m.seq || play.m.phase !== 'question') return;
@@ -1259,7 +1236,7 @@
     var payload = { t: 'ans', seq: play.m.seq, choice: timeout ? null : i, ms: Math.round(ms), joker: play.mpJoker, fifty: play.fiftyUsedNow };
     if (G.rooms.isHost) hostHandleAnswer(G.rooms.me, payload); else G.rooms.send(payload, { to: 'host' }).catch(function () {});
     renderJokers(); renderLive();
-    var el = $('reveal'); el.hidden = false; el.innerHTML = '<p class="locked-line">' + ART.icon('lock', 18) + esc(t('play.locked')) + '</p>';
+    var el = $('reveal'); el.hidden = false; el.innerHTML = '<p class="locked-line">' + esc(t('play.locked')) + '</p>';
   }
   function mpJoker(j) {
     var seat = mpSeat(); if (!seat || seat.used[j] || play.answered) return;
@@ -1303,13 +1280,13 @@
         (answered ? '<span class="ok-dot" title="' + esc(t('room.answered')) + '">' + ART.icon('check', 14) + '</span>' : '') +
         (isAuthor ? '<span class="ok-dot" title="' + esc(t('room.author')) + '">' + ART.icon('pen', 14) + '</span>' : '') +
         (r && !r.author ? '<span class="delta ' + (r.correct ? 'up' : 'zero') + '">' + (r.correct ? '+' + num(r.points) : '0') + '</span>' : '') +
-        (s.streak >= 2 ? '<span class="streak">' + ART.icon('flame', 12) + s.streak + '</span>' : '') +
+        (s.streak >= 2 && !withDelta ? '<span class="streak">×' + s.streak + '</span>' : '') +
         '<b>' + esc(num(s.score)) + '</b>' + (s.id !== G.rooms.me && G.rooms.report ? '<button type="button" class="btn-report" data-report="' + esc(s.id) + '" aria-label="' + esc(t('room.reportPlayer', { name: p.name || s.name || '?' })) + '">' + esc(t('room.report')) + '</button>' : '') + '</li>';
     }).join('');
     $('live-list').querySelectorAll('[data-report]').forEach(function (b) { b.addEventListener('click', function () { reportPlayer(b.dataset.report); }); });
     if (m.phase === 'question' && play.answered) {
       var au = E.authorOf(m); var ids = connectedIds().filter(function (id) { return id !== au; }); var n = ids.filter(function (id) { return m.answers && m.answers[id]; }).length;
-      var lp = $('reveal').querySelector('.locked-line'); if (lp) lp.innerHTML = ART.icon('lock', 18) + esc(t('play.waiting', { n: n, total: ids.length }));
+      var lp = $('reveal').querySelector('.locked-line'); if (lp) lp.innerHTML = esc(t('play.waiting', { n: n, total: ids.length }));
     }
   }
   function mpFinal(m) {
@@ -1336,17 +1313,15 @@
     var list = o.list || E.standings(m); var meRow = o.me || list.filter(function (s) { return s.id === G.rooms.me; })[0];
     var top = list.slice(0, 3); var spots = [top[1], top[0], top[2]];
     var el = $('s-podium');
-    var head = meRow && meRow.rank === 1 ? t('room.youWon') : top[0] ? t('room.winner', { name: top[0].name || '?' }) : t('room.podium');
-    el.innerHTML = '<div class="sec-head center"><h2>' + esc(head) + '</h2>' + (meRow ? '<p class="muted">' + esc(t('room.yourRank', { n: meRow.rank })) + '</p>' : '') + '</div>' +
-      '<div class="podium">' + spots.map(function (s, i) {
+    var title = meRow && meRow.rank === 1 ? t('room.youWon') : top[0] ? t('room.winner', { name: top[0].name || '?' }) : t('room.podium');
+    el.innerHTML = '<div class="split"><div class="podium" aria-hidden="true">' + spots.map(function (s, i) {
         if (!s) return '<div class="spot empty"></div>';
         var place = [2, 1, 3][i]; var p = playerById(s.id) || { id: s.id, name: s.name };
-        return '<div class="spot p' + place + '" style="--d:' + ([2, 3, 1][i] * 260) + 'ms"><img src="' + esc(avatarOf(p)) + '" alt="" width="64" height="64">' + (place === 1 ? '<span class="crown">' + ART.icon('crown', 26) + '</span>' : '') +
-          '<b class="nm">' + esc(s.name || p.name || '?') + '</b><span class="sc">' + esc(t('points', { n: s.score })) + '</span><div class="block"><span>' + place + '</span></div></div>';
-      }).join('') + '</div>' +
-      (list.length > 3 ? '<ol class="rows card" start="4">' + list.slice(3).map(function (s) { var p = playerById(s.id) || s; return '<li class="' + (s.id === G.rooms.me ? 'me' : '') + '"><span class="rk">' + s.rank + '</span><img src="' + esc(avatarOf(p)) + '" alt="" width="28" height="28"><span class="nm">' + esc(s.name || '?') + '</span><b>' + esc(num(s.score)) + '</b></li>'; }).join('') + '</ol>' : '') +
-      '<div class="row-btns">' + (G.rooms.isHost ? '<button type="button" class="btn primary" id="pod-again" data-autofocus>' + esc(t('room.rematch')) + '</button>' : '<p class="muted waiting">' + esc(t('room.waitingHost')) + '</p>') +
-      '<button type="button" class="btn ghost" id="pod-leave">' + esc(t('room.leave')) + '</button></div>';
+        return '<div class="spot p' + place + '" style="--d:' + ([1, 2, 0][i] * 260) + 'ms"><img src="' + esc(avatarOf(p)) + '" alt="" width="72" height="72"><b class="nm">' + esc(s.name || p.name || '?') + '</b><div class="block"><span>' + place + '</span></div></div>';
+      }).join('') + '</div><div class="pane result"><div><h2 class="headline">' + esc(title) + '</h2>' + (meRow ? '<p class="muted">' + esc(t('room.yourRank', { n: meRow.rank })) + '</p>' : '') + '</div>' +
+      '<ol class="rows">' + list.map(function (s) { var p = playerById(s.id) || s; return '<li class="' + (s.id === G.rooms.me ? 'me' : '') + '"><span class="rk">' + s.rank + '</span><img src="' + esc(avatarOf(p)) + '" alt="" width="32" height="32"><span class="nm">' + esc(s.name || '?') + '</span><b>' + esc(t('points', { n: s.score })) + '</b></li>'; }).join('') + '</ol>' +
+      '<div class="actions-row">' + (G.rooms.isHost ? '<button type="button" class="btn primary big" id="pod-again" data-autofocus>' + esc(t('room.rematch')) + '</button>' : '<p class="muted waiting">' + esc(t('room.waitingHost')) + '</p>') +
+      '<button type="button" class="btn big" id="pod-leave">' + esc(t('room.leave')) + '</button></div></div></div>';
     if (!o.noFocus) { if (meRow && meRow.rank === 1) { A.play('fanfare'); FX.confetti(200); } else A.play('star', 0); }
     var again = $('pod-again'); if (again) again.addEventListener('click', function () { A.play('tap'); var cur = hostCurrent(); hostSet(E.syncSeats(E.newMatch(cur.settings, Date.now()), activePlayers())); G.rooms.setProps({ started: false }).catch(function () {}); });
     $('pod-leave').addEventListener('click', function () { A.play('tap'); leaveRoom(); });

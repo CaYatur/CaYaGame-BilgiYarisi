@@ -39,6 +39,13 @@ test('manifestte adı geçen dosyalar var', () => {
   for (const p of packs.packs) for (const f of Object.values(p.files)) assert.ok(exists(f), f);
 });
 
+test('kapak ve ekran görüntüleri doğru boyutta', () => {
+  const webp = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); assert.equal(b.toString('ascii', 8, 16), 'WEBPVP8X'); return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1]; };
+  assert.deepEqual(webp(manifest.media.cover), [1200, 630]);
+  assert.ok(manifest.media.screenshots.length >= 3);
+  for (const f of manifest.media.screenshots) assert.deepEqual(webp(f), [1600, 900], f);
+});
+
 test('tr ve en çeviri dosyalarında aynı anahtarlar var', () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(tr).sort());
   for (const [k, v] of Object.entries(tr)) assert.ok(v.trim() && en[k].trim(), k);
@@ -94,7 +101,7 @@ test('index.html\'in yüklediği dosyalar var', () => {
     if (m[1].startsWith('/sdk/')) continue;
     assert.ok(exists(m[1]), m[1]);
   }
-  const css = read('style.css');
+  const css = read('base.css') + read('style.css');
   for (const m of css.matchAll(/url\("([^"#]+)"\)/g)) assert.ok(exists(m[1]), m[1]);
 });
 

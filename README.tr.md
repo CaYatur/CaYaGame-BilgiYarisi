@@ -73,15 +73,15 @@ Oyun derleme gerektirmeyen düz HTML, CSS ve JavaScript'tir; hiçbir bağımlıl
 
 | Dosya | İçerik |
 | --- | --- |
-| `index.html`, `style.css` | Sayfa ve görünüm |
+| `index.html`, `base.css`, `style.css` | Sayfa, ortak arayüz dili, oyunun görünümü |
 | `js/engine.js` | Kurallar: puan, jokerler, kariyer, soru seçimi, çok oyunculu maç, oyuncu soruları (DOM'suz, test edilir) |
 | `js/game.js` | Ekranlar, soru düzenleyici, oyun akışı ve CaYaGame SDK bağlantısı |
 | `js/audio.js` | WebAudio ile anında üretilen ses efektleri (ses dosyası yok) |
-| `js/art.js`, `js/fx.js` | SVG simgeler, radar grafiği, arka plan, konfeti |
+| `js/art.js`, `js/fx.js` | SVG simgeler, radar grafiği, konfeti |
+| `js/iso.js`, `js/scene.js` | Menünün canlı sahnesi |
 | `data/packs.json` | Yüklenen soru paketleri; yeni paket eklemek için buraya bir satır ekle |
 | `data/questions/tr.json`, `en.json` | Temel paket: 209 soru, iki dilde aynı kimliklerle |
 | `locales/` | Arayüz metinleri |
-| `tools/make-art.py` | Simge, kapak ve varsayılan profil resmini yeniden çizer (Pillow) |
 
 **Yeni soru eklemek:** iki dil dosyasına da aynı `id`, `cat`, `diff` ve `answer` ile ekle. Çok oyunculu odada herkes soruyu kendi dilinde gördüğü için kimliklerin ve doğru cevap sırasının iki dilde aynı olması gerekir; testler bunu denetler.
 
@@ -93,4 +93,4 @@ Oyun derleme gerektirmeyen düz HTML, CSS ve JavaScript'tir; hiçbir bağımlıl
 
 ## Lisans
 
-Kod ve sorular MIT lisanslıdır (`LICENSE`). Geist yazı tipi Vercel'indir ve SIL Open Font License 1.1 ile dağıtılır (`assets/fonts/OFL-Geist.txt`). Simge ve kapak `tools/make-art.py` ile kodla çizilmiştir; kapaktaki yazılar Inter Display yazı tipiyle (SIL OFL 1.1) oluşturulmuştur.
+Kod ve sorular MIT lisanslıdır (`LICENSE`). Geist yazı tipi Vercel'indir ve SIL Open Font License 1.1 ile dağıtılır (`assets/fonts/OFL-Geist.txt`). Simge ve kapak oyunun kendi sahne koduyla çizilmiştir.

@@ -40,11 +40,11 @@
     "career": "Career",
     "careerDesc": "12 stages of rising difficulty. Collect stars to unlock the next one.",
     "quick": "Quick play",
-    "quickDesc": "Pick your categories, difficulty and timer.",
+    "quickDesc": "Pick your own rules",
     "survival": "Survival",
-    "survivalDesc": "3 lives. Questions keep getting harder. How long can you last?",
+    "survivalDesc": "3 lives, 15 seconds each",
     "daily": "Daily challenge",
-    "dailyDesc": "The same 10 questions for everyone. A new set every day.",
+    "dailyDesc": "Today's 10 questions are ready",
     "dailyDone": "You've finished today's set: {score, number} points. A new one comes tomorrow.",
     "online": "Play with friends",
     "onlineDesc": "Open a room and share the code. Everyone answers the same question at once.",
@@ -52,7 +52,7 @@
     "stats": "Stats and badges",
     "settings": "Settings",
     "editor": "Write questions",
-    "editorDesc": "Write your own questions, build a pack and quiz your friends in a room."
+    "editorDesc": "Make your own pack"
   },
   "cat": {
     "science": "Science",
@@ -128,7 +128,9 @@
     "waiting": "Waiting for the others… ({n}/{total})",
     "locked": "Your answer is locked in",
     "nextIn": "Next question in {n}s",
-    "keys": "Tip: answer with keys 1-4 and press Space to continue."
+    "keys": "Tip: answer with keys 1-4 and press Space to continue.",
+    "go": "Play",
+    "question": "Question {n}"
   },
   "joker": {
     "fifty": "50:50",
@@ -321,7 +323,7 @@
     "question": "Question",
     "questionPh": "Type your question…",
     "choices": "Answers",
-    "choicesHelp": "Tick the circle next to the right answer. The answers are shuffled in the game.",
+    "choicesHelp": "Pick the letter next to the right answer. The answers are shuffled in the game.",
     "choicePhRight": "Right answer",
     "choicePh": "Answer {n}",
     "choice": "Answer {n}",

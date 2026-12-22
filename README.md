@@ -1,6 +1,6 @@
 # Bilgi Yarışı · Quiz Race
 
-![Bilgi Yarışı](assets/cover.png)
+![Bilgi Yarışı](assets/cover.webp)
 
 **Türkçe:** [game.cayadev.com](https://game.cayadev.com) için çok oyunculu bilgi yarışması. 8 kategoride 209 soru, kariyer, hızlı oyun, hayatta kalma, günün sorusu, kendi soru paketlerin ve 8 kişiye kadar canlı odalar. Ayrıntılar: [README.tr.md](README.tr.md)
 

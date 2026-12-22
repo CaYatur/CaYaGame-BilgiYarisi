@@ -40,11 +40,11 @@
     "career": "Kariyer",
     "careerDesc": "12 durak, artan zorluk. Yıldız topla, sıradaki durağı aç.",
     "quick": "Hızlı oyun",
-    "quickDesc": "Kategorini, zorluğunu ve süreni sen seç.",
+    "quickDesc": "Ayarları sen seç",
     "survival": "Hayatta kalma",
-    "survivalDesc": "3 can. Sorular gittikçe zorlaşır. Ne kadar dayanırsın?",
+    "survivalDesc": "3 can, süre 15 sn",
     "daily": "Günün sorusu",
-    "dailyDesc": "Herkese aynı 10 soru. Her gün yeni bir set.",
+    "dailyDesc": "Bugünün 10 sorusu hazır",
     "dailyDone": "Bugünkü seti bitirdin: {score, number} puan. Yarın yenisi gelir.",
     "online": "Arkadaşlarınla oyna",
     "onlineDesc": "Oda kur, kodu paylaş. Herkes aynı soruya aynı anda cevap verir.",
@@ -52,7 +52,7 @@
     "stats": "İstatistik ve rozetler",
     "settings": "Ayarlar",
     "editor": "Soru hazırla",
-    "editorDesc": "Kendi sorularını yaz, paket yap; arkadaşlarına odada sor."
+    "editorDesc": "Kendi paketini yap"
   },
   "cat": {
     "science": "Bilim",
@@ -128,7 +128,9 @@
     "waiting": "Diğerleri bekleniyor… ({n}/{total})",
     "locked": "Cevabın kilitlendi",
     "nextIn": "Sıradaki soru {n} sn içinde",
-    "keys": "İpucu: 1-4 tuşlarıyla cevap ver, Boşluk ile devam et."
+    "keys": "İpucu: 1-4 tuşlarıyla cevap ver, Boşluk ile devam et.",
+    "go": "Oyna",
+    "question": "Soru {n}"
   },
   "joker": {
     "fifty": "Yarı yarıya",
@@ -321,7 +323,7 @@
     "question": "Soru",
     "questionPh": "Sorunu yaz…",
     "choices": "Seçenekler",
-    "choicesHelp": "Doğru cevabın yanındaki daireyi işaretle. Oyunda seçeneklerin sırası karıştırılır.",
+    "choicesHelp": "Doğru cevabın yanındaki harfi işaretle. Oyunda seçeneklerin sırası karıştırılır.",
     "choicePhRight": "Doğru cevap",
     "choicePh": "{n}. seçenek",
     "choice": "{n} seçeneği",

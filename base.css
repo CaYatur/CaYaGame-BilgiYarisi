@@ -1,0 +1,97 @@
+/* CaYaDev görsel dili (ortak): düz siyaha yakın zemin, düz kırmızı, beyaz. Tek süs logodaki 14 derecelik kesim.
+   Kırmızı yalnız ana eylemde ve seçili çizgide. Oyunun kendi parçaları kendi rengini korur. */
+@font-face { font-family: "Geist"; src: url("assets/fonts/Geist-Variable.woff2") format("woff2-variations"), url("assets/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0d; --surface: #111114; --card2: #1b1b1f; --card3: #2a2a30; --line: #26262b; --line2: #3f3f47;
+  --text: #dcdce0; --strong: #fff; --muted: #a1a1aa; --accent: #dc2626; --accent2: #ef3434; --danger: #ff7b7b;
+  --hud: rgba(11, 11, 13, .9); --col: clamp(16px, 6vw, 96px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--text); font: 16px/1.5 "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr, .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+
+.wordmark { display: block; height: 17px; width: auto; flex: none; } .wm-red { fill: var(--accent); } .wm-ink { fill: #fff; }
+.brandrow { display: flex; align-items: center; gap: 14px; } .brandrow > img { width: 40px; height: 40px; border-radius: 6px; flex: none; } .brandrow .lang { margin-left: auto; }
+
+/* Düğmeler */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 8px 18px; border: 1px solid var(--line2); border-radius: 4px; background: transparent; color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.btn:hover { border-color: #fff; } .btn:active { background: var(--card2); }
+.btn.small { min-height: 38px; padding: 6px 14px; font-size: 15px; }
+.btn.big { min-height: 54px; padding: 12px 24px; font-size: 17px; }
+.btn.primary { border: 0; border-radius: 0; background: var(--accent); padding-right: 36px; clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }
+.btn.primary.big { padding: 12px 40px 12px 26px; }
+.btn.primary:hover { background: var(--accent2); }
+.btn.primary:focus-visible { outline: 0; background: #fff; color: #0b0b0d; }
+.btn.danger, .btn.danger-soft { border-color: transparent; color: var(--danger); } .btn.danger:hover, .btn.danger-soft:hover { border-color: var(--danger); }
+.btn:disabled { opacity: .4; cursor: default; border-color: var(--line2); }
+.icon-btn { display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none; padding: 0; border: 0; border-radius: 4px; background: var(--card2); color: #fff; cursor: pointer; }
+.icon-btn:hover { background: var(--card3); } .icon-btn svg { width: 20px; height: 20px; }
+.textlink { min-height: 40px; padding: 4px 0; border: 0; background: none; color: var(--muted); font-size: 16px; font-weight: 500; cursor: pointer; text-decoration: none; } .textlink:hover { color: #fff; }
+.link { color: #fff; font-size: 14px; text-underline-offset: 3px; }
+
+/* Seçimler: altı kırmızı çizgili metin */
+.seg { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.seg button { min-height: 42px; padding: 8px 0 6px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 16px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.seg button:hover { color: #fff; } .seg button[aria-checked="true"], .seg button[aria-selected="true"], .seg button.on { color: #fff; border-color: var(--accent); }
+.label { margin: 0; font-size: 14px; font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--muted); }
+.hint { margin: 0; color: var(--muted); font-size: 14px; }
+
+/* Form */
+select, input:not([type]), input[type="text"], input[type="number"], textarea { min-height: 42px; min-width: 0; padding: 8px 12px; border: 1px solid var(--line2); border-radius: 4px; background: var(--bg); }
+select:hover, input:hover, textarea:hover { border-color: #6b6b75; } select { cursor: pointer; }
+.lang select { min-height: 38px; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; } input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--line2); } input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 22px; margin-top: -9.5px; border-radius: 2px; background: #fff; } input[type="range"]::-moz-range-track { height: 3px; background: var(--line2); } input[type="range"]::-moz-range-thumb { width: 12px; height: 22px; border: 0; border-radius: 2px; background: #fff; }
+.switch { position: relative; flex: none; width: 44px; height: 24px; min-height: 0; padding: 0; border: 1px solid var(--line2); border-radius: 4px; background: var(--bg); cursor: pointer; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 2px; background: var(--muted); transition: transform .15s ease; }
+.switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); } .switch[aria-checked="true"]::after { transform: translateX(20px); background: #fff; }
+
+/* Menü ve kurma: solda düz yüzey, kenarı logonun açısıyla kesik; sağda oyunun sahnesi */
+.scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+.split { position: relative; min-height: 100vh; min-height: 100svh; padding: 0; overflow-x: clip; }
+.split::before { content: ""; position: fixed; left: 0; top: 0; bottom: 0; width: calc(var(--col) + 500px + 12.5vh); background: var(--bg); clip-path: polygon(0 0, 100% 0, calc(100% - 24.93vh) 100%, 0 100%); }
+.split > .pane { position: relative; width: 440px; min-height: 100vh; min-height: 100svh; margin-left: var(--col); padding: 24px 0; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.split > .pane > * { min-width: 0; }
+.split h1 { font-size: clamp(42px, 5.2vw, 66px); font-weight: 700; line-height: 1; letter-spacing: -.045em; color: #fff; text-wrap: balance; }
+.split .tagline { margin-top: 14px; font-size: 17px; color: var(--muted); }
+.split h2 { font-size: clamp(32px, 3.8vw, 46px); font-weight: 700; line-height: 1.05; letter-spacing: -.045em; color: #fff; }
+.colhead { display: flex; align-items: center; gap: 14px; }
+.actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 10px; } .linksrow { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: -10px; }
+.me { display: flex; align-items: center; gap: 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+.avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--card3); flex: none; }
+.me-main { flex: 1; min-width: 0; display: grid; gap: 2px; } .me-main b { color: #fff; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .me-main small { color: var(--muted); font-size: 14px; }
+.nameform { display: flex; gap: 8px; margin-top: 6px; } .nameform input { flex: 1; width: 0; min-height: 38px; }
+
+/* Listeler: kutu yok, ince çizgi var */
+.list { list-style: none; margin: 0; padding: 0; } .list > li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); } .list > li:last-child { border-bottom: 0; }
+.list .grow { flex: 1; min-width: 0; display: grid; line-height: 1.35; } .list b { color: #fff; font-weight: 600; } .list small { color: var(--muted); font-size: 14px; }
+
+/* Panel */
+.shade { position: fixed; inset: 0; background: rgba(0, 0, 0, .62); }
+.panel { background: var(--surface); border-radius: 8px; box-shadow: 0 16px 48px rgba(0, 0, 0, .5); }
+
+@media (max-height: 780px) { .stick { width: max-content; max-width: 100%; position: sticky; bottom: 0; z-index: 2; padding: 10px 0; margin: -10px 0; background: var(--bg); } }
+
+@media (max-width: 860px) and (min-height: 521px) {
+  .split { padding: 0 16px; }
+  .split::before { width: 100%; top: 27vh; clip-path: polygon(0 24.93vw, 100% 0, 100% 100%, 0 100%); } .split.plain::before { top: 0; clip-path: none; }
+  .split > .pane { width: 100%; margin: 0; padding: 16px 0 24px; justify-content: flex-start; gap: 20px; }
+  /* Marka satırı sahnenin üstünde düz bir şerit; taşlarla karışmaz */
+  .split:not(.plain) .brandrow { position: relative; margin: -16px -16px 0; padding: 14px 16px; background: var(--bg); } .brandrow .lang { margin-right: var(--tools, 0px); }
+  .split .hero { margin-top: calc(27vh + 24.93vw - 100px); }
+}
+@media (max-height: 520px) {
+  .split::before { width: calc(54vw + 12.5vh); } .split > .pane { width: calc(54vw - var(--col) - 14vh); margin-left: max(var(--col), env(safe-area-inset-left)); padding: 14px 0; gap: 12px; }
+  .split h1 { font-size: 36px; } .split h2 { font-size: 28px; } .split .tagline { margin-top: 6px; font-size: 15px; } .btn.big { min-height: 44px; padding: 8px 16px; font-size: 16px; } .btn.primary.big { padding: 8px 30px 8px 18px; } .linksrow { margin-top: -4px; gap: 0 20px; } .linksrow .textlink { min-height: 34px; font-size: 15px; } .me { padding-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
+/* Geniş yüzey: uzun listeler iki sütuna yayılır */
+.split.broad::before { width: calc(var(--col) + 760px + 12.5vh); } .split.broad > .pane { width: 720px; justify-content: flex-start; padding: 40px 0; }
+@media (max-width: 1000px) and (min-width: 861px) { .split.broad::before { width: 100%; clip-path: none; } .split.broad > .pane { width: calc(100% - 2 * var(--col)); } }
+@media (max-width: 860px) and (min-height: 521px) { .split.broad > .pane { width: 100%; padding: 16px 0 24px; } .split.broad::before { width: 100%; } }
+@media (max-height: 520px) { .split.broad::before { width: 100%; clip-path: none; } .split.broad > .pane { width: calc(100% - var(--col) - 120px); padding: 14px 0; } }

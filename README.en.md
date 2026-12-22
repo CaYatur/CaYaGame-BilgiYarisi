@@ -75,15 +75,15 @@ The game is plain HTML, CSS and JavaScript with no build step and no dependencie
 
 | File | What it holds |
 | --- | --- |
-| `index.html`, `style.css` | Page and styling |
+| `index.html`, `base.css`, `style.css` | Page, shared interface language, game styles |
 | `js/engine.js` | Rules: scoring, jokers, career, question picking, the multiplayer match, player questions (no DOM, fully tested) |
 | `js/game.js` | Screens, question editor, game flow and the CaYaGame SDK connection |
 | `js/audio.js` | Sound effects generated on the fly with WebAudio (no audio files) |
-| `js/art.js`, `js/fx.js` | SVG icons, radar chart, background, confetti |
+| `js/art.js`, `js/fx.js` | SVG icons, radar chart, confetti |
+| `js/iso.js`, `js/scene.js` | The living menu scene |
 | `data/packs.json` | Which question packs load; add a line here to ship a new pack |
 | `data/questions/tr.json`, `en.json` | Core pack: 209 questions, same ids in both languages |
 | `locales/` | Interface text |
-| `tools/make-art.py` | Redraws the icon, cover and default avatar (Pillow) |
 
 **Adding questions:** add each one to both language files with the same `id`, `cat`, `diff` and `answer`. In multiplayer every player sees the question in their own language, so ids and the right answer's position must match across languages; the tests check this.
 
@@ -95,4 +95,4 @@ The game is plain HTML, CSS and JavaScript with no build step and no dependencie
 
 ## License
 
-Code and questions are under the MIT license (`LICENSE`). The Geist typeface is by Vercel and is distributed under the SIL Open Font License 1.1 (`assets/fonts/OFL-Geist.txt`). The icon and cover are drawn in code by `tools/make-art.py`; the cover lettering is set in Inter Display (SIL OFL 1.1).
+Code and questions are under the MIT license (`LICENSE`). The Geist typeface is by Vercel and is distributed under the SIL Open Font License 1.1 (`assets/fonts/OFL-Geist.txt`). The icon and cover are drawn with the game's own scene code.

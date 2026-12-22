@@ -4,14 +4,14 @@
   var NS = 'http://www.w3.org/2000/svg';
 
   var CAT = {
-    science: { color: '#38bdf8', icon: '<circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>' },
-    history: { color: '#f59e0b', icon: '<path d="M4 20h16M5 17h14M6 8h12M5 8l7-4.5L19 8"/><path d="M7.5 8.5v8M10.5 8.5v8M13.5 8.5v8M16.5 8.5v8"/>' },
-    geography: { color: '#3b82f6', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5S14.6 18.1 12 20.5M12 3.5C9.4 5.9 8.2 8.7 8.2 12s1.2 6.1 3.8 8.5"/>' },
-    nature: { color: '#10b981', icon: '<path d="M5 19c0-8 5.5-13.5 14-14-.2 8.6-5.8 14-14 14z"/><path d="M5 19l8-8"/>' },
-    arts: { color: '#e879f9', icon: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 1.6-2-.5-1.3.3-2.6 1.8-2.6h1.8c2 0 3.3-1.4 3.3-3.6 0-4.9-3.8-8.8-8.5-8.8z"/><circle cx="7.6" cy="11" r="1.1" fill="currentColor"/><circle cx="10" cy="7.3" r="1.1" fill="currentColor"/><circle cx="14.6" cy="7.6" r="1.1" fill="currentColor"/>' },
-    tech: { color: '#a78bfa', icon: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>' },
-    sports: { color: '#ef4444', icon: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.2c0 2.6 1.2 4.1 3.1 4.4M16 5.5h2.8c0 2.6-1.2 4.1-3.1 4.4M12 13v3.5M8.5 20h7M9.5 20l.8-3.5h3.4l.8 3.5"/>' },
-    logic: { color: '#facc15', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8.5h3M9.5 7v3M13.5 8.5h3M8 15.5l3-3M8 12.5l3 3M13.5 14h3M13.5 16h3"/>' },
+    science: { color: '#1478c8', icon: '<circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(120 12 12)"/>' },
+    history: { color: '#a8670e', icon: '<path d="M4 20h16M5 17h14M6 8h12M5 8l7-4.5L19 8"/><path d="M7.5 8.5v8M10.5 8.5v8M13.5 8.5v8M16.5 8.5v8"/>' },
+    geography: { color: '#2f56c4', icon: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5S14.6 18.1 12 20.5M12 3.5C9.4 5.9 8.2 8.7 8.2 12s1.2 6.1 3.8 8.5"/>' },
+    nature: { color: '#14803f', icon: '<path d="M5 19c0-8 5.5-13.5 14-14-.2 8.6-5.8 14-14 14z"/><path d="M5 19l8-8"/>' },
+    arts: { color: '#b8357f', icon: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 1.6-2-.5-1.3.3-2.6 1.8-2.6h1.8c2 0 3.3-1.4 3.3-3.6 0-4.9-3.8-8.8-8.5-8.8z"/><circle cx="7.6" cy="11" r="1.1" fill="currentColor"/><circle cx="10" cy="7.3" r="1.1" fill="currentColor"/><circle cx="14.6" cy="7.6" r="1.1" fill="currentColor"/>' },
+    tech: { color: '#6a3fc0', icon: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".8"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/>' },
+    sports: { color: '#c22a27', icon: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.2c0 2.6 1.2 4.1 3.1 4.4M16 5.5h2.8c0 2.6-1.2 4.1-3.1 4.4M12 13v3.5M8.5 20h7M9.5 20l.8-3.5h3.4l.8 3.5"/>' },
+    logic: { color: '#7a6400', icon: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8.5h3M9.5 7v3M13.5 8.5h3M8 15.5l3-3M8 12.5l3 3M13.5 14h3M13.5 16h3"/>' },
     mixed: { color: '#fb923c', icon: '<path d="M12 3l2.2 5.6 6 .4-4.6 3.9 1.5 5.9L12 15.6l-5.1 3.2 1.5-5.9L3.8 9l6-.4z"/>' },
   };
 
@@ -62,8 +62,7 @@
     var h = 0; var s = String(seed || n); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     var hue = h % 360;
     var esc = letters.replace(/[&<>"']/g, '');
-    var body = '<svg xmlns="' + NS + '" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(' + hue + ',70%,58%)"/><stop offset="1" stop-color="hsl(' + ((hue + 40) % 360) + ',65%,38%)"/></linearGradient></defs>' +
-      '<rect width="64" height="64" rx="32" fill="url(#g)"/><text x="32" y="41" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="24" font-weight="700" fill="#fff">' + esc + '</text></svg>';
+    var body = '<svg xmlns="' + NS + '" viewBox="0 0 64 64"><rect width="64" height="64" fill="hsl(' + hue + ',55%,38%)"/><text x="32" y="40.5" text-anchor="middle" font-family="system-ui,Segoe UI,sans-serif" font-size="24" font-weight="700" fill="#fff">' + esc + '</text></svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(body);
   }
 
@@ -79,31 +78,13 @@
     var poly = cats.map(function (c, i) { return pt(i, R * Math.max(0.04, values[c] || 0)).join(','); }).join(' ');
     out += '<polygon class="area" points="' + poly + '"/>';
     cats.forEach(function (c, i) {
-      var p = pt(i, R * Math.max(0.04, values[c] || 0)); out += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + catColor(c) + '"/>';
+      var p = pt(i, R * Math.max(0.04, values[c] || 0)); out += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5"/>';
       var l = pt(i, R + 22); var anchor = Math.abs(l[0] - cx) < 8 ? 'middle' : l[0] > cx ? 'start' : 'end';
-      out += '<text x="' + l[0] + '" y="' + (l[1] + 4) + '" text-anchor="' + anchor + '" fill="' + catColor(c) + '">' + escapeXml(labels[c] || c) + '</text>';
+      out += '<text x="' + l[0] + '" y="' + (l[1] + 4) + '" text-anchor="' + anchor + '">' + escapeXml(labels[c] || c) + '</text>';
     });
     return out + '</svg>';
   }
   function escapeXml(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
 
-  /** Kariyer haritası: durakları kıvrımlı bir yol üzerinde dizer. Döner: { svg, points } */
-  function careerPath(n, width) {
-    var cols = width < 520 ? 3 : 4; var gapX = (width - 80) / (cols - 1); var gapY = 120;
-    var pts = [];
-    for (var i = 0; i < n; i++) {
-      var row = Math.floor(i / cols); var col = i % cols; if (row % 2) col = cols - 1 - col;
-      pts.push([40 + col * gapX, 60 + row * gapY]);
-    }
-    var d = 'M' + pts[0].join(' ');
-    for (var k = 1; k < pts.length; k++) {
-      var a = pts[k - 1], b = pts[k];
-      if (a[1] === b[1]) d += ' L' + b.join(' ');
-      else { var side = a[0] > width / 2 ? 1 : -1; var cxp = a[0] + side * 70; d += ' C' + cxp + ' ' + a[1] + ' ' + cxp + ' ' + b[1] + ' ' + b.join(' '); }
-    }
-    var h = 60 + (Math.ceil(n / cols) - 1) * gapY + 70;
-    return { d: d, points: pts, height: h };
-  }
-
-  root.QuizArt = { CAT: CAT, icon: icon, catIcon: catIcon, catColor: catColor, initialsAvatar: initialsAvatar, radar: radar, careerPath: careerPath, escape: escapeXml };
+  root.QuizArt = { CAT: CAT, icon: icon, catIcon: catIcon, catColor: catColor, initialsAvatar: initialsAvatar, radar: radar, escape: escapeXml };
 })(typeof window !== 'undefined' ? window : globalThis);
